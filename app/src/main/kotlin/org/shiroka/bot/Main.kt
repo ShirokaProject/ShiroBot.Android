@@ -364,7 +364,7 @@ class Main : AppCompatActivity() {
                 override fun onPageCommitVisible(view: WebView, url: String?) {
                     super.onPageCommitVisible(view, url)
                     if (url != null && url.startsWith("http://127.0.0.1")) {
-                        view.evaluateJavascript(MobileCss.injectScript(), null)
+                        view.evaluateJavascript(WebBridge.themeObserverScript(), null)
                         startWebPaintProbe()
                     }
                 }
@@ -372,7 +372,7 @@ class Main : AppCompatActivity() {
                 override fun onPageFinished(view: WebView, url: String?) {
                     super.onPageFinished(view, url)
                     if (url != null && url.startsWith("http://127.0.0.1")) {
-                        view.evaluateJavascript(MobileCss.injectScript(), null)
+                        view.evaluateJavascript(WebBridge.themeObserverScript(), null)
                         startWebPaintProbe()
                     }
                 }
