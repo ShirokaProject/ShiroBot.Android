@@ -40,5 +40,7 @@ PY
 printf '%s\n' '#!/bin/sh' 'exec zig cc -target aarch64-linux-musl -fno-sanitize=all "$@"' >../cross
 chmod +x ../cross
 CC="$stage/cross" ./configure --target=aarch64-linux-musl --disable-static
-make -j"$(nproc 2>/dev/null || sysctl -n hw.ncpu 2>/dev/null || echo 4)" lib/libc.so
-zig ld.lld -shared -Bsymbolic -e _dlstart -s -o "$out/musl.so" $(find obj -name '*.lo') ../android_dns.o ../libgcc.a
+# Link only once, with the Android resolver that lookup_name.c now calls.
+printf '\nandroid-objects: $(LOBJS) $(LDSO_OBJS)\n' >> Makefile
+make -s -j"$(nproc 2>/dev/null || sysctl -n hw.ncpu 2>/dev/null || echo 4)" android-objects
+zig ld.lld --no-undefined -shared -Bsymbolic -e _dlstart -s -o "$out/musl.so" $(find obj -name '*.lo') ../android_dns.o ../libgcc.a
