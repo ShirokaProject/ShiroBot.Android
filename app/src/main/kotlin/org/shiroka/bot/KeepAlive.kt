@@ -440,7 +440,7 @@ internal object KeepAlive {
     }
 
     fun directorySizeBytes(file: File): Long {
-        if (!file.exists()) return 0L
+        if (java.nio.file.Files.isSymbolicLink(file.toPath()) || !file.exists()) return 0L
         if (file.isFile) return file.length()
         val children = file.listFiles() ?: return 0L
         var sum = 0L

@@ -56,8 +56,7 @@ jobs:
           (cd "$DASHBOARD" && npm ci)
           bash scripts/prepare.sh
           unzip -tq ShiroBot-unsigned.apk
-          unzip -p ShiroBot-unsigned.apk assets/runtime.zip > /tmp/runtime.zip
-          unzip -tq /tmp/runtime.zip runtime/shirobot/ShiroBot
+          python3 scripts/check-apk.py ShiroBot-unsigned.apk
           sha256sum ShiroBot-unsigned.apk > SHA256SUMS
       - uses: actions/upload-artifact@v6
         with:

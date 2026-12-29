@@ -12,8 +12,8 @@ android {
         applicationId = "org.shiroka.bot"
         minSdk = 28
         targetSdk = 35
-        versionCode = 8
-        versionName = "0.0.1"
+        versionCode = 9
+        versionName = "0.0.2"
 
         ndk {
             abiFilters += "arm64-v8a"
@@ -60,11 +60,12 @@ android {
     packaging {
         jniLibs {
             useLegacyPackaging = true
+            keepDebugSymbols += "**/*.so"
         }
     }
 
     androidResources {
-        noCompress += "zip"
+        ignoreAssetsPattern = "runtime.zip"
     }
 }
 

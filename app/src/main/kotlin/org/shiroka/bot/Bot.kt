@@ -18,14 +18,12 @@ import android.text.format.DateFormat
 import android.util.Log
 import java.io.BufferedReader
 import java.io.File
-import java.io.FileOutputStream
 import java.io.FileWriter
 import java.io.IOException
 import java.io.InputStreamReader
 import java.util.ArrayDeque
 import java.util.concurrent.TimeUnit
 import java.util.regex.Pattern
-import java.util.zip.ZipInputStream
 
 class Bot : Service() {
     companion object {
@@ -33,7 +31,7 @@ class Bot : Service() {
         const val ACTION_STOP = "org.shiroka.bot.STOP"
         const val ACTION_RESTART = "org.shiroka.bot.RESTART"
         const val ACTION_SYNC_KEEPALIVE = "org.shiroka.bot.SYNC_KEEPALIVE"
-        const val READY_MARKER = "ready-8-beta1"
+        const val READY_MARKER = "ready-9"
         private const val SUPERVISED_RESTART_EXIT_CODE = 75
 
         private const val CHANNEL_ID = "bot"
@@ -329,6 +327,42 @@ class Bot : Service() {
         if (legacyApp.listFiles()?.isEmpty() == true) legacyApp.delete()
     }
 
+    private fun prepareRuntime(base: File) {
+        val lib = File(applicationInfo.nativeLibraryDir)
+        val marker = File(base, READY_MARKER)
+        val bundledHost = File(base, "runtime/shirobot/ShiroBot")
+        val initialized = marker.isFile
+        // PackageManager may change nativeLibraryDir on every reinstall.
+        if (initialized && marker.readText() == lib.path &&
+            (bundledHost.isFile || File(base, "runtime/app/ShiroBot.dll").isFile)) return
+
+        val links = assets.open("runtime.tsv").bufferedReader().useLines { lines ->
+            lines.map { line ->
+                val (name, path) = line.split('\t', limit = 2)
+                val source = File(lib, name)
+                if (!source.isFile) throw IOException("安装包缺少运行时文件 $name")
+                source to File(base, path)
+            }.toList()
+        }
+        for ((source, target) in links) {
+            // Dashboard updates replace the host link with a regular file.
+            if (initialized && target == bundledHost && target.isFile &&
+                !java.nio.file.Files.isSymbolicLink(target.toPath())) continue
+            target.parentFile!!.mkdirs()
+            val temp = File(target.parentFile, target.name + ".link-tmp")
+            temp.delete()
+            // CoreCLR resolves its own real path and expects System.Private.CoreLib.dll beside it.
+            if (source.name == "libcoreclr.so") {
+                source.copyTo(temp)
+                check(temp.setReadOnly()) { "无法保护 CoreCLR 文件" }
+            } else {
+                Os.symlink(source.path, temp.path)
+            }
+            Os.rename(temp.path, target.path)
+        }
+        marker.writeText(lib.path)
+    }
+
     private fun runBot(startId: Int) {
         val base = File(filesDir, "v1")
         val dataDir = File(base, "data")
@@ -339,35 +373,7 @@ class Bot : Service() {
         var unexpectedExit = false
         val bootTimestamp = System.currentTimeMillis()
         try {
-            val marker = File(base, READY_MARKER)
-            if (!marker.exists()) {
-                state = "正在解压运行时…"
-                updateNotification()
-                log(state)
-                ZipInputStream(assets.open("runtime.zip")).use { z ->
-                    val buf = ByteArray(65536)
-                    val baseCanonical = base.canonicalPath + File.separator
-                    while (true) {
-                        val entry = z.nextEntry ?: break
-                        if (entry.isDirectory) continue
-                        val target = File(base, entry.name)
-                        if (!target.canonicalPath.startsWith(baseCanonical)) {
-                            throw IOException("invalid path ${entry.name}")
-                        }
-                        target.parentFile?.mkdirs()
-                        FileOutputStream(target).use { out ->
-                            while (true) {
-                                val read = z.read(buf)
-                                if (read <= 0) break
-                                out.write(buf, 0, read)
-                            }
-                        }
-                    }
-                }
-                marker.createNewFile()
-                log("运行时解压完成")
-            }
-
+            prepareRuntime(base)
             migrateLegacyLayout(base, dataDir, legacyAppBackup)
             hostDir.mkdirs()
             bundleCacheDir.mkdirs()

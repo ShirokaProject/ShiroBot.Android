@@ -64,11 +64,11 @@ else
   exit 1
 fi
 
-# Pack runtime.zip asset (set SKIP_RUNTIME_ZIP=1 for fast UI-only rebuilds)
-if [ "${SKIP_RUNTIME_ZIP:-0}" != "1" ] || [ ! -f "$assets_dir/runtime.zip" ]; then
+# Let PackageManager extract runtime files alongside the launcher.
+if [ "${SKIP_RUNTIME_PACK:-0}" != "1" ] || [ ! -f "$assets_dir/runtime.tsv" ]; then
   stage=$(mktemp -d)
   trap 'rm -rf "$stage"' EXIT
-  mkdir -p "$stage/payload/data"
+  mkdir -p "$stage/payload"
   cp -R "$runtime/usr/share/dotnet" "$stage/payload/runtime"
   mkdir -p "$stage/payload/runtime/shirobot"
   cp "$runtime"/usr/lib/lib{crypto.so.3,ssl.so.3,gcc_s.so.1,stdc++.so.6,z.so.1} "$stage/payload/"
@@ -83,8 +83,7 @@ if [ "${SKIP_RUNTIME_ZIP:-0}" != "1" ] || [ ! -f "$assets_dir/runtime.zip" ]; th
   if [ -d "$native_dir" ]; then
     cp "$native_dir"/lib{SkiaSharp,HarfBuzzSharp}.so "$stage/payload/" 2>/dev/null || true
   fi
-  rm -f "$assets_dir/runtime.zip"
-  (cd "$stage/payload" && zip -q0r "$assets_dir/runtime.zip" .)
+  python3 "$root/scripts/package-runtime.py" "$stage/payload" "$jni_dir" "$assets_dir"
 fi
 
 # Build signed APK via Gradle (BUILD_TYPE=release for a non-debuggable APK)

@@ -16,3 +16,4 @@ app/src/main/jniLibs/
 
 .kotlin/
 hs_err_pid*.log
+app/src/main/assets/runtime.tsv

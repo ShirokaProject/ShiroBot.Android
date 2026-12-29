@@ -734,7 +734,7 @@ class Main : AppCompatActivity() {
             ToolItem("系统应用详情", "前往系统页面配置厂商自启动、后台锁定与通知渠道", "打开", R.drawable.ic_info_24) {
                 KeepAlive.openAppInfo(this)
             },
-            ToolItem("重新解压运行时", "修复运行时损坏（保留用户目录，下次启动时重新释放）", "重置", R.drawable.ic_refresh_24, danger = true) {
+            ToolItem("修复运行环境", "下次启动时恢复内置宿主和运行时链接，保留用户数据", "重置", R.drawable.ic_refresh_24, danger = true) {
                 confirmResetRuntime()
             }
         )
@@ -1161,13 +1161,13 @@ class Main : AppCompatActivity() {
 
     private fun confirmResetRuntime() {
         MaterialAlertDialogBuilder(this)
-            .setTitle("重新解压运行时")
-            .setMessage("将清除运行时完成标记，下次启动时重新解压 runtime.zip（如服务正在运行会先停止）。是否继续？")
+            .setTitle("修复运行环境")
+            .setMessage("将停止服务，下次启动时恢复安装包内置的宿主版本，保留配置和插件。是否继续？")
             .setPositiveButton("确定") { _, _ ->
                 if (Bot.active) Bot.stopBot()
                 val marker = File(File(filesDir, "v1"), Bot.READY_MARKER)
                 val removed = !marker.exists() || marker.delete()
-                Bot.log(if (removed) "已重置运行时标记，下次启动将重新解压" else "重置运行时标记失败")
+                Bot.log(if (removed) "已重置运行时标记，下次启动将恢复内置宿主" else "重置运行时标记失败")
                 toast(if (removed) "已重置，重新启动服务即可生效" else "重置失败")
             }
             .setNegativeButton("取消", null)
