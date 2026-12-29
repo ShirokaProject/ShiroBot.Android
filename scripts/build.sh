@@ -1,0 +1,84 @@
+#!/usr/bin/env bash
+set -euo pipefail
+root=$(cd "$(dirname "$0")/.." && pwd)
+sdk=${SDK:-/tmp/sbapk}
+runtime=${RUNTIME:-$sdk/flat}
+bot=${BOT:-/tmp/sbmusl/bot}
+bot=$(cd "$bot" && pwd)
+runtime=$(cd "$runtime" && pwd)
+
+if [ -z "${JAVA_HOME:-}" ]; then
+  for cand in \
+    /usr/local/opt/openjdk@21/libexec/openjdk.jdk/Contents/Home \
+    /usr/local/opt/openjdk@17/libexec/openjdk.jdk/Contents/Home \
+    /opt/homebrew/opt/openjdk@21/libexec/openjdk.jdk/Contents/Home \
+    /opt/homebrew/opt/openjdk@17/libexec/openjdk.jdk/Contents/Home \
+    /usr/lib/jvm/java-21-openjdk* \
+    /usr/lib/jvm/java-17-openjdk* \
+    /Library/Java/JavaVirtualMachines/*/Contents/Home; do
+    if [ -x "$cand/bin/java" ]; then
+      export JAVA_HOME="$cand"
+      export PATH="$JAVA_HOME/bin:$PATH"
+      break
+    fi
+  done
+fi
+
+key=$root/debug.jks
+test -f "$key" || keytool -genkeypair -keystore "$key" -storepass android -keypass android -alias debug -keyalg RSA -validity 3650 -dname CN=ShiroBotDebug
+
+# Resolve Android SDK root (supports standard ANDROID_HOME/ANDROID_SDK_ROOT or lightweight SDK dir)
+sdk_root=${ANDROID_HOME:-${ANDROID_SDK_ROOT:-}}
+if [ -z "$sdk_root" ] || [ ! -d "$sdk_root/platforms/android-35" ]; then
+  sdk_root=$sdk/sdk-root
+  mkdir -p "$sdk_root/platforms" "$sdk_root/build-tools" "$sdk_root/licenses"
+  ln -sfn "$sdk/android-35" "$sdk_root/platforms/android-35"
+  ln -sfn "$sdk/android-15" "$sdk_root/build-tools/35.0.0"
+  printf '\n24333f8a63b6825ea9c5514f83c2829b004d1fee\n8933bad161af4178b1185d1a37fbf41ea5269c55\nd56f5187479451eabf01fb78af6dfcb131a6481e\n' > "$sdk_root/licenses/android-sdk-license"
+fi
+printf 'sdk.dir=%s\n' "$sdk_root" > "$root/local.properties"
+
+# Prepare native libraries (musl loader + launcher)
+jni_dir=$root/app/src/main/jniLibs/arm64-v8a
+assets_dir=$root/app/src/main/assets
+mkdir -p "$jni_dir" "$assets_dir"
+cp "${MUSL:-$sdk/musl.so}" "$jni_dir/libmusl.so"
+if command -v zig >/dev/null 2>&1; then
+  ZIG_GLOBAL_CACHE_DIR=${ZIG_GLOBAL_CACHE_DIR:-$sdk/cache} zig cc \
+    -target aarch64-linux-musl -dynamic -Wl,--export-dynamic -fPIE -pie \
+    "$root/native/launcher.c" -o "$jni_dir/libstart.so"
+elif [ -n "${LIBSTART:-}" ] && [ -f "$LIBSTART" ]; then
+  cp "$LIBSTART" "$jni_dir/libstart.so"
+elif [ -f "$root/ShiroBot.apk" ]; then
+  unzip -qo -j "$root/ShiroBot.apk" lib/arm64-v8a/libstart.so -d "$jni_dir"
+else
+  echo "zig not found and no prebuilt libstart.so available" >&2
+  exit 1
+fi
+
+# Pack runtime.zip asset (set SKIP_RUNTIME_ZIP=1 for fast UI-only rebuilds)
+if [ "${SKIP_RUNTIME_ZIP:-0}" != "1" ] || [ ! -f "$assets_dir/runtime.zip" ]; then
+  stage=$(mktemp -d)
+  trap 'rm -rf "$stage"' EXIT
+  mkdir -p "$stage/payload/app"
+  cp -R "$runtime/usr/share/dotnet" "$stage/payload/runtime"
+  cp "$runtime"/usr/lib/lib{crypto.so.3,ssl.so.3,gcc_s.so.1,stdc++.so.6,z.so.1} "$stage/payload/"
+  cp "$bot"/*.dll "$bot"/ShiroBot.{deps,runtimeconfig}.json "$stage/payload/app/"
+  cp "${FONTS:-$sdk/fonts}"/lib{fontconfig.so.1,freetype.so.6,expat.so.1,brotlicommon.so.1,brotlidec.so.1,bz2.so.1,png16.so.16} "$stage/payload/"
+  cp "${NATIVE:-$bot/runtimes/linux-musl-arm64/native}"/lib{SkiaSharp,HarfBuzzSharp}.so "$stage/payload/"
+  rm -f "$assets_dir/runtime.zip"
+  (cd "$stage/payload" && zip -q0r "$assets_dir/runtime.zip" .)
+fi
+
+# Build signed APK via Gradle
+cd "$root"
+if [ -x "$root/gradlew" ]; then
+  "$root/gradlew" assembleDebug --no-daemon
+else
+  gradle assembleDebug --no-daemon
+fi
+
+cp "$root/app/build/outputs/apk/debug/app-debug.apk" "$root/ShiroBot.apk"
+if [ -x "$sdk_root/build-tools/35.0.0/apksigner" ]; then
+  "$sdk_root/build-tools/35.0.0/apksigner" verify "$root/ShiroBot.apk"
+fi

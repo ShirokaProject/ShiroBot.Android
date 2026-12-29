@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Fallback Material 3 seed palette for Android 9-11 (Android 12+ uses Material You Dynamic Color) -->
+    <color name="md_theme_primary">#4355B9</color>
+    <color name="md_theme_onPrimary">#FFFFFF</color>
+    <color name="md_theme_primaryContainer">#DEE0FF</color>
+    <color name="md_theme_onPrimaryContainer">#00105C</color>
+
+    <color name="md_theme_secondary">#5B5D72</color>
+    <color name="md_theme_onSecondary">#FFFFFF</color>
+    <color name="md_theme_secondaryContainer">#E0E1F9</color>
+    <color name="md_theme_onSecondaryContainer">#181A2C</color>
+
+    <color name="md_theme_tertiary">#77536D</color>
+    <color name="md_theme_onTertiary">#FFFFFF</color>
+    <color name="md_theme_tertiaryContainer">#FFD7F1</color>
+    <color name="md_theme_onTertiaryContainer">#2D1228</color>
+
+    <color name="md_theme_error">#BA1A1A</color>
+    <color name="md_theme_onError">#FFFFFF</color>
+    <color name="md_theme_errorContainer">#FFDAD6</color>
+    <color name="md_theme_onErrorContainer">#410002</color>
+
+    <color name="terminal_bg">#12161F</color>
+    <color name="terminal_fg">#DCE4F2</color>
+    <color name="status_running">#10B981</color>
+    <color name="status_busy">#F59E0B</color>
+    <color name="status_stopped">#94A3B8</color>
+</resources>
