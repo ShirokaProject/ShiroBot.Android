@@ -7,6 +7,7 @@ import android.content.ClipboardManager
 import android.content.Intent
 import android.content.pm.PackageManager
 import android.content.res.ColorStateList
+import android.graphics.Color
 import android.graphics.drawable.GradientDrawable
 import android.net.Uri
 import android.os.Build
@@ -19,8 +20,10 @@ import android.text.Spanned
 import android.text.style.ForegroundColorSpan
 import android.view.ContextThemeWrapper
 import android.view.Gravity
+import android.view.MotionEvent
 import android.view.View
 import android.view.ViewGroup
+import android.view.WindowManager
 import android.webkit.JavascriptInterface
 import android.webkit.ValueCallback
 import android.webkit.WebChromeClient
@@ -37,7 +40,9 @@ import androidx.appcompat.app.AppCompatActivity
 import androidx.appcompat.app.AppCompatDelegate
 import androidx.core.content.ContextCompat
 import androidx.core.view.ViewCompat
+import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsCompat
+import androidx.core.view.WindowInsetsControllerCompat
 import com.google.android.material.button.MaterialButton
 import com.google.android.material.card.MaterialCardView
 import com.google.android.material.color.MaterialColors
@@ -45,7 +50,9 @@ import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import com.google.android.material.shape.ShapeAppearanceModel
 import org.shiroka.bot.databinding.ActivityMainBinding
 import java.io.File
+import kotlin.math.cos
 import kotlin.math.roundToInt
+import kotlin.math.sin
 
 class Main : AppCompatActivity() {
     private enum class Tab { HOME, LOGS, SETTINGS }
@@ -57,6 +64,8 @@ class Main : AppCompatActivity() {
         const val REQ_FM_EXPORT = 1004
         const val STATE_TAB = "state_tab"
         const val STATE_DASHBOARD_HIDDEN = "state_dashboard_hidden"
+        const val OLED_IDLE_DELAY_MS = 30_000L
+        const val OLED_SHIFT_INTERVAL_MS = 20_000L
     }
 
     private lateinit var binding: ActivityMainBinding
@@ -72,6 +81,8 @@ class Main : AppCompatActivity() {
     private var webProbeToken = 0
     private var appliedThemeColor = "paper"
     private var appliedThemeMode = "auto"
+    private var oledStandbyActive = false
+    private var oledShiftStep = 0
     private var lastStateKey = ""
     private var lastRenderedLogVersion = -1L
     private var logUserPausedScroll = false
@@ -135,6 +146,106 @@ class Main : AppCompatActivity() {
         }
     }
 
+    private val oledEnterRunnable = Runnable {
+        if (shouldRunOledGuard()) enterOledStandby()
+    }
+
+    private val oledShiftRunnable = object : Runnable {
+        override fun run() {
+            if (!oledStandbyActive || isDestroyed) return
+            oledShiftStep++
+            val tx = (sin(oledShiftStep * 0.72) * dp(34)).toFloat()
+            val ty = (cos(oledShiftStep * 0.46) * dp(78)).toFloat()
+            binding.landingContentGroup.animate()
+                .translationX(tx)
+                .translationY(ty)
+                .setDuration(1600L)
+                .start()
+            handler.postDelayed(this, OLED_SHIFT_INTERVAL_MS)
+        }
+    }
+
+    private fun applyImmersiveSystemBars() {
+        if (Build.VERSION.SDK_INT >= 28) {
+            window.attributes = window.attributes.apply {
+                layoutInDisplayCutoutMode = WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_SHORT_EDGES
+            }
+        }
+        val controller = WindowCompat.getInsetsController(window, window.decorView)
+        controller.systemBarsBehavior = WindowInsetsControllerCompat.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE
+        controller.hide(WindowInsetsCompat.Type.statusBars() or WindowInsetsCompat.Type.navigationBars())
+    }
+
+    private fun shouldRunOledGuard(): Boolean =
+        Prefs.oledBurnInGuard(this) &&
+            currentTab == Tab.HOME &&
+            !fileManagerOpen &&
+            binding.landingView.visibility == View.VISIBLE
+
+    private fun resetOledIdleTimer() {
+        handler.removeCallbacks(oledEnterRunnable)
+        if (shouldRunOledGuard()) {
+            handler.postDelayed(oledEnterRunnable, OLED_IDLE_DELAY_MS)
+        }
+    }
+
+    private fun enterOledStandby() {
+        if (oledStandbyActive || isDestroyed) return
+        oledStandbyActive = true
+        binding.landingView.setBackgroundColor(Color.BLACK)
+        binding.landingContentGroup.animate().alpha(0.36f).setDuration(600L).start()
+        binding.floatingDockHost.animate().alpha(0.20f).setDuration(600L).start()
+        window.attributes = window.attributes.apply { screenBrightness = 0.02f }
+        handler.removeCallbacks(oledShiftRunnable)
+        handler.postDelayed(oledShiftRunnable, 1200L)
+    }
+
+    private fun exitOledStandby(animate: Boolean = true) {
+        handler.removeCallbacks(oledEnterRunnable)
+        handler.removeCallbacks(oledShiftRunnable)
+        if (!oledStandbyActive) return
+        oledStandbyActive = false
+        val surface = MaterialColors.getColor(binding.root, com.google.android.material.R.attr.colorSurface)
+        binding.landingView.setBackgroundColor(surface)
+        window.attributes = window.attributes.apply {
+            screenBrightness = WindowManager.LayoutParams.BRIGHTNESS_OVERRIDE_NONE
+        }
+        if (animate) {
+            binding.landingContentGroup.animate()
+                .alpha(1f)
+                .translationX(0f)
+                .translationY(0f)
+                .setDuration(240L)
+                .start()
+            binding.floatingDockHost.animate().alpha(1f).setDuration(240L).start()
+        } else {
+            binding.landingContentGroup.animate().cancel()
+            binding.landingContentGroup.alpha = 1f
+            binding.landingContentGroup.translationX = 0f
+            binding.landingContentGroup.translationY = 0f
+            binding.floatingDockHost.animate().cancel()
+            binding.floatingDockHost.alpha = 1f
+        }
+    }
+
+    override fun dispatchTouchEvent(ev: MotionEvent): Boolean {
+        if (ev.actionMasked == MotionEvent.ACTION_DOWN) {
+            if (oledStandbyActive) {
+                // First tap wakes the OLED standby cleanly without triggering buttons underneath
+                exitOledStandby(animate = true)
+                resetOledIdleTimer()
+                return true
+            }
+            resetOledIdleTimer()
+        }
+        return super.dispatchTouchEvent(ev)
+    }
+
+    override fun onWindowFocusChanged(hasFocus: Boolean) {
+        super.onWindowFocusChanged(hasFocus)
+        if (hasFocus) applyImmersiveSystemBars()
+    }
+
     @SuppressLint("SetJavaScriptEnabled")
     override fun onCreate(savedInstanceState: Bundle?) {
         appliedThemeColor = Prefs.themeColor(this)
@@ -144,16 +255,17 @@ class Main : AppCompatActivity() {
         super.onCreate(savedInstanceState)
         binding = ActivityMainBinding.inflate(layoutInflater)
         setContentView(binding.root)
+        applyImmersiveSystemBars()
 
         if (savedInstanceState != null) {
             currentTab = Tab.entries.getOrElse(savedInstanceState.getInt(STATE_TAB, 0)) { Tab.HOME }
             dashboardHidden = savedInstanceState.getBoolean(STATE_DASHBOARD_HIDDEN, false)
         }
 
-        // Apply system bar + IME insets cleanly on root and consume them so WebView never double-pads safe-area-inset-top
+        // System status/navigation bars are hidden for OLED immersion; only pad for IME and display cutout
         ViewCompat.setOnApplyWindowInsetsListener(binding.rootLayout) { v, insets ->
-            val bars = insets.getInsets(WindowInsetsCompat.Type.systemBars() or WindowInsetsCompat.Type.ime())
-            v.setPadding(bars.left, bars.top, bars.right, bars.bottom)
+            val pad = insets.getInsets(WindowInsetsCompat.Type.ime() or WindowInsetsCompat.Type.displayCutout())
+            v.setPadding(pad.left, pad.top, pad.right, pad.bottom)
             WindowInsetsCompat.CONSUMED
         }
 
@@ -508,6 +620,13 @@ class Main : AppCompatActivity() {
             refreshSettingsUi()
         }
 
+        s.swOledGuard.setOnCheckedChangeListener { _, checked ->
+            if (bindingSettings) return@setOnCheckedChangeListener
+            Prefs.setOledBurnInGuard(this, checked)
+            if (!checked) exitOledStandby(animate = false)
+            refreshSettingsUi()
+        }
+
         populateCommonTools(s.toolsCardContent)
     }
 
@@ -758,6 +877,7 @@ class Main : AppCompatActivity() {
     private fun syncHomeVisibility(animateWebReveal: Boolean) {
         val showDashboard = Bot.active && shownUrl.isNotEmpty() && webContentReady && !dashboardHidden
         if (showDashboard) {
+            exitOledStandby(animate = false)
             binding.webView.visibility = View.VISIBLE
             if (animateWebReveal && binding.webView.alpha < 0.99f) {
                 binding.webView.animate().alpha(1f).setDuration(220L).start()
@@ -787,6 +907,7 @@ class Main : AppCompatActivity() {
                 // Keep WebView alive while hidden so reopening Dashboard is instant
                 binding.webView.visibility = View.INVISIBLE
             }
+            resetOledIdleTimer()
         }
         syncDockDestination()
     }
@@ -813,8 +934,10 @@ class Main : AppCompatActivity() {
         binding.settingsInclude.settingsRoot.visibility = if (tab == Tab.SETTINGS) View.VISIBLE else View.GONE
 
         if (tab == Tab.LOGS) {
+            exitOledStandby(animate = false)
             syncLogView(forceScroll = true)
         } else if (tab == Tab.SETTINGS) {
+            exitOledStandby(animate = false)
             refreshSettingsUi()
             refreshStorageAsync()
         } else {
@@ -824,6 +947,7 @@ class Main : AppCompatActivity() {
     }
 
     private fun openFileManager() {
+        exitOledStandby(animate = false)
         fileManagerOpen = true
         binding.homeContainer.visibility = View.GONE
         binding.logsInclude.logRoot.visibility = View.GONE
@@ -1028,6 +1152,7 @@ class Main : AppCompatActivity() {
             s.swAutoRestart.isChecked = Prefs.autoRestart(this)
             s.swBootStart.isChecked = Prefs.bootAutoStart(this)
             s.swLaunchStart.isChecked = Prefs.launchAutoStart(this)
+            s.swOledGuard.isChecked = Prefs.oledBurnInGuard(this)
         } finally {
             bindingSettings = false
         }
@@ -1141,6 +1266,7 @@ class Main : AppCompatActivity() {
 
     override fun onResume() {
         super.onResume()
+        applyImmersiveSystemBars()
         if (pendingOverlayEnable && KeepAlive.canDrawOverlays(this)) {
             pendingOverlayEnable = false
             Prefs.setOverlayKeepAlive(this, true)
@@ -1148,6 +1274,12 @@ class Main : AppCompatActivity() {
             toast("悬浮窗保活已开启")
         }
         refreshSettingsUi()
+        resetOledIdleTimer()
+    }
+
+    override fun onPause() {
+        exitOledStandby(animate = false)
+        super.onPause()
     }
 
     override fun onRequestPermissionsResult(requestCode: Int, permissions: Array<out String>, grantResults: IntArray) {
@@ -1191,6 +1323,7 @@ class Main : AppCompatActivity() {
 
     override fun onDestroy() {
         webProbeToken++
+        exitOledStandby(animate = false)
         handler.removeCallbacks(refreshTask)
         dock.release()
         fileChooserCallback?.onReceiveValue(null)

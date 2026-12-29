@@ -25,111 +25,128 @@
                 android:visibility="invisible" />
 
             <!-- Minimal Native Foreground Home & Loading Overlay -->
-            <LinearLayout
+            <FrameLayout
                 android:id="@+id/landingView"
                 android:layout_width="match_parent"
                 android:layout_height="match_parent"
-                android:background="?attr/colorSurface"
-                android:gravity="center"
-                android:orientation="vertical"
-                android:padding="28dp">
+                android:background="?attr/colorSurface">
 
-                <com.google.android.material.card.MaterialCardView
-                    android:layout_width="108dp"
-                    android:layout_height="108dp"
-                    app:cardBackgroundColor="?attr/colorSurfaceContainerHigh"
-                    app:cardCornerRadius="34dp"
-                    app:cardElevation="0dp"
-                    app:strokeWidth="0dp">
-
-                    <ImageView
-                        android:id="@+id/landingIcon"
-                        android:layout_width="match_parent"
-                        android:layout_height="match_parent"
-                        android:contentDescription="ShiroBot"
-                        android:scaleType="centerCrop"
-                        android:src="@drawable/icon" />
-                </com.google.android.material.card.MaterialCardView>
-
-                <TextView
-                    android:layout_width="wrap_content"
+                <LinearLayout
+                    android:id="@+id/landingContentGroup"
+                    android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:layout_marginTop="20dp"
-                    android:text="ShiroBot"
-                    android:textAppearance="?attr/textAppearanceHeadlineLargeEmphasized"
-                    android:textColor="?attr/colorOnSurface" />
+                    android:layout_gravity="center"
+                    android:gravity="center"
+                    android:orientation="vertical"
+                    android:padding="24dp">
 
-                <!-- Single Status Pill -->
-                <com.google.android.material.card.MaterialCardView
-                    android:id="@+id/landingStatusPill"
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:layout_marginTop="10dp"
-                    app:cardBackgroundColor="?attr/colorSurfaceContainerHigh"
-                    app:cardCornerRadius="100dp"
-                    app:cardElevation="0dp"
-                    app:strokeWidth="0dp">
+                    <com.google.android.material.card.MaterialCardView
+                        android:layout_width="108dp"
+                        android:layout_height="108dp"
+                        app:cardBackgroundColor="?attr/colorSurfaceContainerHigh"
+                        app:cardCornerRadius="34dp"
+                        app:cardElevation="0dp"
+                        app:strokeWidth="0dp">
 
-                    <LinearLayout
+                        <ImageView
+                            android:id="@+id/landingIcon"
+                            android:layout_width="match_parent"
+                            android:layout_height="match_parent"
+                            android:contentDescription="ShiroBot"
+                            android:scaleType="centerCrop"
+                            android:src="@drawable/icon" />
+                    </com.google.android.material.card.MaterialCardView>
+
+                    <TextView
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
-                        android:gravity="center_vertical"
-                        android:orientation="horizontal"
-                        android:paddingStart="12dp"
-                        android:paddingTop="6dp"
-                        android:paddingEnd="14dp"
-                        android:paddingBottom="6dp">
+                        android:layout_marginTop="20dp"
+                        android:text="ShiroBot"
+                        android:textAppearance="?attr/textAppearanceHeadlineLargeEmphasized"
+                        android:textColor="?attr/colorOnSurface" />
 
-                        <View
-                            android:id="@+id/landingStatusDot"
-                            android:layout_width="8dp"
-                            android:layout_height="8dp"
-                            android:layout_marginEnd="8dp" />
+                    <!-- Single Status Pill -->
+                    <com.google.android.material.card.MaterialCardView
+                        android:id="@+id/landingStatusPill"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="10dp"
+                        app:cardBackgroundColor="?attr/colorSurfaceContainerHigh"
+                        app:cardCornerRadius="100dp"
+                        app:cardElevation="0dp"
+                        app:strokeWidth="0dp">
 
-                        <TextView
-                            android:id="@+id/landingDetail"
+                        <LinearLayout
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
-                            android:text="服务未启动"
-                            android:textAppearance="?attr/textAppearanceLabelLarge"
-                            android:textColor="?attr/colorOnSurfaceVariant" />
-                    </LinearLayout>
-                </com.google.android.material.card.MaterialCardView>
+                            android:gravity="center_vertical"
+                            android:orientation="horizontal"
+                            android:paddingStart="12dp"
+                            android:paddingTop="6dp"
+                            android:paddingEnd="14dp"
+                            android:paddingBottom="6dp">
 
-                <!-- Single M3 Expressive Loading Indicator -->
-                <com.google.android.material.loadingindicator.LoadingIndicator
-                    android:id="@+id/landingLoading"
-                    style="@style/Widget.Material3.LoadingIndicator.Contained"
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:layout_marginTop="24dp"
-                    android:visibility="gone" />
+                            <View
+                                android:id="@+id/landingStatusDot"
+                                android:layout_width="8dp"
+                                android:layout_height="8dp"
+                                android:layout_marginEnd="8dp" />
 
-                <!-- Primary Action: Start Service / Open Dashboard / Stop Service -->
-                <com.google.android.material.button.MaterialButton
-                    android:id="@+id/btnLandingPrimary"
-                    style="@style/Widget.Material3Expressive.Button"
-                    android:layout_width="wrap_content"
-                    android:layout_height="54dp"
-                    android:layout_marginTop="28dp"
-                    android:minWidth="208dp"
-                    android:text="启动服务"
-                    app:icon="@drawable/ic_play_24"
-                    app:iconGravity="textStart" />
+                            <TextView
+                                android:id="@+id/landingDetail"
+                                android:layout_width="wrap_content"
+                                android:layout_height="wrap_content"
+                                android:text="服务未启动"
+                                android:textAppearance="?attr/textAppearanceLabelLarge"
+                                android:textColor="?attr/colorOnSurfaceVariant" />
+                        </LinearLayout>
+                    </com.google.android.material.card.MaterialCardView>
 
-                <!-- Secondary Action: Stop Service (only when running & Dashboard closed) -->
-                <com.google.android.material.button.MaterialButton
-                    android:id="@+id/btnLandingStop"
-                    style="@style/Widget.Material3Expressive.Button.TonalButton"
-                    android:layout_width="wrap_content"
-                    android:layout_height="48dp"
-                    android:layout_marginTop="12dp"
-                    android:minWidth="208dp"
-                    android:text="停止服务"
-                    android:visibility="gone"
-                    app:icon="@drawable/ic_stop_24"
-                    app:iconGravity="textStart" />
-            </LinearLayout>
+                    <!-- Single M3 Expressive Loading Indicator -->
+                    <com.google.android.material.loadingindicator.LoadingIndicator
+                        android:id="@+id/landingLoading"
+                        style="@style/Widget.Material3.LoadingIndicator.Contained"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="24dp"
+                        android:visibility="gone" />
+
+                    <!-- Horizontal Action Row: Start / (Open Dashboard + Stop Service side-by-side) -->
+                    <com.google.android.material.button.MaterialButtonGroup
+                        style="@style/Widget.Material3.MaterialButtonGroup"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="28dp">
+
+                        <com.google.android.material.button.MaterialButton
+                            android:id="@+id/btnLandingPrimary"
+                            style="@style/Widget.Material3Expressive.Button"
+                            android:layout_width="wrap_content"
+                            android:layout_height="52dp"
+                            android:insetTop="0dp"
+                            android:insetBottom="0dp"
+                            android:paddingStart="20dp"
+                            android:paddingEnd="20dp"
+                            android:text="启动服务"
+                            app:icon="@drawable/ic_play_24"
+                            app:iconGravity="textStart" />
+
+                        <com.google.android.material.button.MaterialButton
+                            android:id="@+id/btnLandingStop"
+                            style="@style/Widget.Material3Expressive.Button.TonalButton"
+                            android:layout_width="wrap_content"
+                            android:layout_height="52dp"
+                            android:insetTop="0dp"
+                            android:insetBottom="0dp"
+                            android:paddingStart="18dp"
+                            android:paddingEnd="18dp"
+                            android:text="停止服务"
+                            android:visibility="gone"
+                            app:icon="@drawable/ic_stop_24"
+                            app:iconGravity="textStart" />
+                    </com.google.android.material.button.MaterialButtonGroup>
+                </LinearLayout>
+            </FrameLayout>
         </FrameLayout>
 
         <include

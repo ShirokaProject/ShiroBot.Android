@@ -16,6 +16,7 @@ internal object Prefs {
     private const val KEY_LOG_AUTO_SCROLL = "log_auto_scroll"
     private const val KEY_THEME_COLOR = "theme_color"
     private const val KEY_THEME_MODE = "theme_mode"
+    private const val KEY_OLED_GUARD = "oled_burnin_guard"
 
     private fun sp(context: Context): SharedPreferences =
         context.applicationContext.getSharedPreferences(FILE, Context.MODE_PRIVATE)
@@ -100,5 +101,12 @@ internal object Prefs {
             else -> "auto"
         }
         sp(context).edit().putString(KEY_THEME_MODE, norm).apply()
+    }
+
+    fun oledBurnInGuard(context: Context): Boolean =
+        sp(context).getBoolean(KEY_OLED_GUARD, true)
+
+    fun setOledBurnInGuard(context: Context, value: Boolean) {
+        sp(context).edit().putBoolean(KEY_OLED_GUARD, value).apply()
     }
 }
