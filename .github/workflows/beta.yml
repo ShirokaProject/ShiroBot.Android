@@ -26,7 +26,7 @@ jobs:
       - uses: actions/checkout@v7
         with:
           repository: ShirokaProject/Shirobot.Dashboard
-          ref: f3d908567400d773cc00322718814b0b5723982c
+          ref: 5414d19d651e2bbea62e9030741fd0c8c4b6caa2
           path: sources/dashboard
           persist-credentials: false
       - uses: actions/setup-node@v7

@@ -31,7 +31,7 @@ class Bot : Service() {
         const val ACTION_STOP = "org.shiroka.bot.STOP"
         const val ACTION_RESTART = "org.shiroka.bot.RESTART"
         const val ACTION_SYNC_KEEPALIVE = "org.shiroka.bot.SYNC_KEEPALIVE"
-        const val READY_MARKER = "ready-9"
+        const val READY_MARKER = "ready-10"
         private const val SUPERVISED_RESTART_EXIT_CODE = 75
 
         private const val CHANNEL_ID = "bot"

@@ -59,15 +59,6 @@
             android:paddingEnd="16dp"
             android:paddingBottom="28dp">
 
-            <com.google.android.material.materialswitch.MaterialSwitch
-                android:id="@+id/pinNavigation"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:minHeight="56dp"
-                android:paddingHorizontal="8dp"
-                android:text="@string/pin_navigation"
-                android:textAppearance="?attr/textAppearanceTitleMedium" />
-
             <!-- Expressive Hero Status Banner -->
             <com.google.android.material.card.MaterialCardView
                 android:id="@+id/heroStatusCard"

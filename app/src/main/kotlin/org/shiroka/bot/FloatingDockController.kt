@@ -38,8 +38,10 @@ internal class FloatingDockController(
     private val scrim = binding.dockScrim
 
     private var expanded = false
-    private var dockedRight = true
-    private var userMoved = false
+    private val position = context.getSharedPreferences("floating_dock", Context.MODE_PRIVATE)
+    private var dockedRight = position.getBoolean("right", true)
+    private var heightFraction = position.getFloat("height_fraction", 0.78f).coerceIn(0f, 1f)
+    private var dragging = false
     private var currentDest = Dest.HOME_NATIVE
     private var springX: SpringAnimation? = null
     private var springY: SpringAnimation? = null
@@ -57,15 +59,14 @@ internal class FloatingDockController(
         setupTouchDrag()
         setupButtons()
 
-        binding.rootLayout.addOnLayoutChangeListener { _, _, _, _, _, _, _, _, _ ->
-            if (binding.rootLayout.width > 0 && binding.rootLayout.height > 0) {
-                if (!userMoved && !expanded) {
-                    placeInitialPosition()
-                } else {
-                    clampPosition(animate = false)
-                }
+        binding.rootLayout.addOnLayoutChangeListener { view, _, _, _, _, _, _, _, _ ->
+            if (!dragging && view.width > 0 && view.height > 0) {
+                springX?.cancel()
+                springY?.cancel()
+                restorePosition()
             }
         }
+        scheduleIdleDim()
     }
 
     private fun applyFrostedSurfaces() {
@@ -124,7 +125,6 @@ internal class FloatingDockController(
         var downRawY = 0f
         var startX = 0f
         var startY = 0f
-        var dragging = false
 
         orb.setOnTouchListener { _, event ->
             when (event.actionMasked) {
@@ -139,30 +139,27 @@ internal class FloatingDockController(
                     dragging = false
                     true
                 }
-                MotionEvent.ACTION_MOVE -> {
+                MotionEvent.ACTION_MOVE, MotionEvent.ACTION_UP -> {
                     val dx = event.rawX - downRawX
                     val dy = event.rawY - downRawY
                     if (!dragging && (abs(dx) > touchSlop || abs(dy) > touchSlop)) {
                         dragging = true
-                        userMoved = true
                     }
                     if (dragging) {
                         val (minX, maxX, minY, maxY) = boundsFor(orb.width.coerceAtLeast(dp(50f).roundToInt()), orb.height.coerceAtLeast(dp(50f).roundToInt()))
                         host.x = (startX + dx).coerceIn(minX, maxX)
                         host.y = (startY + dy).coerceIn(minY, maxY)
                     }
-                    true
-                }
-                MotionEvent.ACTION_UP -> {
-                    if (dragging) {
-                        snapToNearestEdge()
-                    } else {
-                        expand()
+                    if (event.actionMasked == MotionEvent.ACTION_UP) {
+                        if (dragging) snapToNearestEdge() else expand()
                     }
                     true
                 }
                 MotionEvent.ACTION_CANCEL -> {
-                    if (dragging) snapToNearestEdge()
+                    if (dragging) {
+                        dragging = false
+                        restorePosition()
+                    }
                     scheduleIdleDim()
                     true
                 }
@@ -187,14 +184,13 @@ internal class FloatingDockController(
         return Bounds(minX, maxX, minY, maxY)
     }
 
-    private fun placeInitialPosition() {
+    private fun restorePosition() {
         val orbSize = dp(50f).roundToInt()
-        val (minX, maxX, minY, maxY) = boundsFor(orbSize, orbSize)
-        dockedRight = true
-        host.x = maxX
-        // Default comfortably in lower-right thumb zone, above Dashboard's floating bottom bar
-        host.y = (minY + (maxY - minY) * 0.78f).coerceIn(minY, maxY)
-        scheduleIdleDim()
+        val width = if (expanded) capsule.measuredWidth.coerceAtLeast(dp(236f).roundToInt()) else orbSize
+        val height = if (expanded) dp(54f).roundToInt() else orbSize
+        val (minX, maxX, minY, maxY) = boundsFor(width, height)
+        host.x = if (dockedRight) maxX else minX
+        host.y = minY + (maxY - minY) * heightFraction
     }
 
     private fun snapToNearestEdge() {
@@ -206,20 +202,12 @@ internal class FloatingDockController(
         dockedRight = centerX >= midX
         val targetX = if (dockedRight) maxX else minX
         val targetY = host.y.coerceIn(minY, maxY)
+        dragging = false
+        // Only a completed drag changes the saved position, never an inset or keyboard resize.
+        if (maxY > minY) heightFraction = (targetY - minY) / (maxY - minY)
+        position.edit().putBoolean("right", dockedRight).putFloat("height_fraction", heightFraction).apply()
         animateTo(targetX, targetY)
         scheduleIdleDim()
-    }
-
-    private fun clampPosition(animate: Boolean) {
-        val w = if (expanded) capsule.measuredWidth.coerceAtLeast(dp(236f).roundToInt()) else dp(50f).roundToInt()
-        val h = if (expanded) dp(54f).roundToInt() else dp(50f).roundToInt()
-        val (minX, maxX, minY, maxY) = boundsFor(w, h)
-        val targetX = if (dockedRight) maxX else minX
-        val targetY = host.y.coerceIn(minY, maxY)
-        if (animate) animateTo(targetX, targetY) else {
-            host.x = targetX
-            host.y = targetY
-        }
     }
 
     private fun animateTo(targetX: Float, targetY: Float) {
@@ -250,11 +238,7 @@ internal class FloatingDockController(
         )
         val capW = capsule.measuredWidth.coerceAtLeast(dp(236f).roundToInt())
         val capH = dp(54f).roundToInt()
-        val (minX, maxX, minY, maxY) = boundsFor(capW, capH)
-        val targetX = if (dockedRight) maxX else minX
-        val targetY = host.y.coerceIn(minY, maxY)
-        host.x = targetX
-        host.y = targetY
+        restorePosition()
         capsule.pivotX = if (dockedRight) capW.toFloat() else 0f
         capsule.pivotY = capH / 2f
         capsule.scaleX = 0.72f
@@ -274,10 +258,7 @@ internal class FloatingDockController(
         scrim.visibility = View.GONE
         capsule.visibility = View.GONE
         orb.visibility = View.VISIBLE
-        val orbSize = dp(50f).roundToInt()
-        val (minX, maxX, minY, maxY) = boundsFor(orbSize, orbSize)
-        host.x = if (dockedRight) maxX else minX
-        host.y = host.y.coerceIn(minY, maxY)
+        restorePosition()
         orb.scaleX = 0.82f
         orb.scaleY = 0.82f
         orb.animate().scaleX(1f).scaleY(1f).setDuration(160L).start()

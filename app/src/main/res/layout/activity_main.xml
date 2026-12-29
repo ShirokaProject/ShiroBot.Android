@@ -164,14 +164,6 @@
             android:visibility="gone" />
     </FrameLayout>
 
-    <com.google.android.material.bottomnavigation.BottomNavigationView
-        android:id="@+id/mainNav"
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:layout_gravity="bottom"
-        app:labelVisibilityMode="labeled"
-        app:itemHorizontalTranslationEnabled="false" />
-
     <!-- Transparent Tap-Outside Scrim when Floating Dock is expanded -->
     <View
         android:id="@+id/dockScrim"

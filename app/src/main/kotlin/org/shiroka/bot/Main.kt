@@ -293,7 +293,6 @@ class Main : AppCompatActivity() {
         setupSettingsView()
         setupFileManager()
         setupFloatingDock()
-        setupNavigation()
         setupBackNavigation()
 
         switchTab(currentTab)
@@ -443,40 +442,6 @@ class Main : AppCompatActivity() {
         binding.btnLandingStop.setOnClickListener {
             if (Bot.active) Bot.stopBot()
         }
-    }
-
-    private fun setupNavigation() {
-        val nav = binding.mainNav
-        // Insets are already applied to rootLayout.
-        ViewCompat.setOnApplyWindowInsetsListener(nav) { _, insets -> insets }
-        val targets = listOf(binding.dockBtnHome, binding.dockBtnLogs, binding.dockBtnFiles, binding.dockBtnSettings)
-        val labels = listOf(R.string.nav_home, R.string.nav_logs, R.string.nav_files, R.string.nav_settings)
-        val icons = listOf(R.drawable.ic_dashboard_24, R.drawable.ic_terminal_24, R.drawable.ic_folder_24, R.drawable.ic_settings_24)
-        targets.forEachIndexed { i, target ->
-            nav.menu.add(0, target.id, i, labels[i]).setIcon(icons[i])
-        }
-        nav.setOnItemSelectedListener { item ->
-            targets.first { it.id == item.itemId }.performClick()
-            true
-        }
-        val pin = binding.settingsInclude.pinNavigation
-        val prefs = getPreferences(MODE_PRIVATE)
-        fun applyMode() {
-            nav.visibility = if (pin.isChecked) View.VISIBLE else View.GONE
-            binding.floatingDockHost.visibility = if (pin.isChecked) View.GONE else View.VISIBLE
-            val params = binding.contentFrame.layoutParams as android.view.ViewGroup.MarginLayoutParams
-            params.bottomMargin = if (pin.isChecked) nav.height else 0
-            binding.contentFrame.layoutParams = params
-        }
-        nav.addOnLayoutChangeListener { _, _, t, _, b, _, ot, _, ob ->
-            if (b - t != ob - ot) applyMode()
-        }
-        pin.isChecked = prefs.getBoolean("pinNavigation", true)
-        pin.setOnCheckedChangeListener { _, value ->
-            prefs.edit().putBoolean("pinNavigation", value).apply()
-            applyMode()
-        }
-        applyMode()
     }
 
     private fun setupFloatingDock() {
@@ -977,13 +942,6 @@ class Main : AppCompatActivity() {
             else -> FloatingDockController.Dest.HOME_NATIVE
         }
         dock.updateDestination(dest)
-        val index = when (dest) {
-            FloatingDockController.Dest.LOGS -> 1
-            FloatingDockController.Dest.FILES -> 2
-            FloatingDockController.Dest.SETTINGS -> 3
-            else -> 0
-        }
-        binding.mainNav.menu.getItem(index).isChecked = true
     }
 
     private fun switchTab(tab: Tab) {
