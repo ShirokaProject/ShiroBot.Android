@@ -65,7 +65,7 @@ class Main : AppCompatActivity() {
         const val STATE_TAB = "state_tab"
         const val STATE_DASHBOARD_HIDDEN = "state_dashboard_hidden"
         const val OLED_IDLE_DELAY_MS = 30_000L
-        const val OLED_SHIFT_INTERVAL_MS = 20_000L
+        const val OLED_SHIFT_INTERVAL_MS = 15_000L
     }
 
     private lateinit var binding: ActivityMainBinding
@@ -154,18 +154,28 @@ class Main : AppCompatActivity() {
         override fun run() {
             if (!oledStandbyActive || isDestroyed) return
             oledShiftStep++
-            val tx = (sin(oledShiftStep * 0.72) * dp(34)).toFloat()
-            val ty = (cos(oledShiftStep * 0.46) * dp(78)).toFloat()
+            val tx = (sin(oledShiftStep * 0.72) * dp(40)).toFloat()
+            val ty = (cos(oledShiftStep * 0.46) * dp(96)).toFloat()
             binding.landingContentGroup.animate()
                 .translationX(tx)
                 .translationY(ty)
-                .setDuration(1600L)
+                .setDuration(2000L)
+                .start()
+            val orbDriftY = (sin(oledShiftStep * 0.65) * dp(18)).toFloat()
+            binding.dockOrb.animate()
+                .translationY(orbDriftY)
+                .setDuration(2000L)
                 .start()
             handler.postDelayed(this, OLED_SHIFT_INTERVAL_MS)
         }
     }
 
-    private fun applyImmersiveSystemBars() {
+    private fun isOnNativeHome(): Boolean =
+        currentTab == Tab.HOME &&
+            !fileManagerOpen &&
+            binding.landingView.visibility == View.VISIBLE
+
+    private fun applySystemBarMode() {
         if (Build.VERSION.SDK_INT >= 28) {
             window.attributes = window.attributes.apply {
                 layoutInDisplayCutoutMode = WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_SHORT_EDGES
@@ -173,14 +183,16 @@ class Main : AppCompatActivity() {
         }
         val controller = WindowCompat.getInsetsController(window, window.decorView)
         controller.systemBarsBehavior = WindowInsetsControllerCompat.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE
-        controller.hide(WindowInsetsCompat.Type.statusBars() or WindowInsetsCompat.Type.navigationBars())
+        if (isOnNativeHome()) {
+            controller.hide(WindowInsetsCompat.Type.statusBars() or WindowInsetsCompat.Type.navigationBars())
+        } else {
+            controller.show(WindowInsetsCompat.Type.statusBars() or WindowInsetsCompat.Type.navigationBars())
+        }
+        ViewCompat.requestApplyInsets(binding.rootLayout)
     }
 
     private fun shouldRunOledGuard(): Boolean =
-        Prefs.oledBurnInGuard(this) &&
-            currentTab == Tab.HOME &&
-            !fileManagerOpen &&
-            binding.landingView.visibility == View.VISIBLE
+        Prefs.oledBurnInGuard(this) && isOnNativeHome()
 
     private fun resetOledIdleTimer() {
         handler.removeCallbacks(oledEnterRunnable)
@@ -218,6 +230,7 @@ class Main : AppCompatActivity() {
                 .setDuration(240L)
                 .start()
             binding.floatingDockHost.animate().alpha(1f).setDuration(240L).start()
+            binding.dockOrb.animate().translationY(0f).setDuration(240L).start()
         } else {
             binding.landingContentGroup.animate().cancel()
             binding.landingContentGroup.alpha = 1f
@@ -225,6 +238,8 @@ class Main : AppCompatActivity() {
             binding.landingContentGroup.translationY = 0f
             binding.floatingDockHost.animate().cancel()
             binding.floatingDockHost.alpha = 1f
+            binding.dockOrb.animate().cancel()
+            binding.dockOrb.translationY = 0f
         }
     }
 
@@ -243,7 +258,7 @@ class Main : AppCompatActivity() {
 
     override fun onWindowFocusChanged(hasFocus: Boolean) {
         super.onWindowFocusChanged(hasFocus)
-        if (hasFocus) applyImmersiveSystemBars()
+        if (hasFocus) applySystemBarMode()
     }
 
     @SuppressLint("SetJavaScriptEnabled")
@@ -255,16 +270,20 @@ class Main : AppCompatActivity() {
         super.onCreate(savedInstanceState)
         binding = ActivityMainBinding.inflate(layoutInflater)
         setContentView(binding.root)
-        applyImmersiveSystemBars()
 
         if (savedInstanceState != null) {
             currentTab = Tab.entries.getOrElse(savedInstanceState.getInt(STATE_TAB, 0)) { Tab.HOME }
             dashboardHidden = savedInstanceState.getBoolean(STATE_DASHBOARD_HIDDEN, false)
         }
 
-        // System status/navigation bars are hidden for OLED immersion; only pad for IME and display cutout
+        // Hide system bars ONLY on the Native Home OLED screen; restore normal system bars + padding on Dashboard/Logs/Settings/Files
         ViewCompat.setOnApplyWindowInsetsListener(binding.rootLayout) { v, insets ->
-            val pad = insets.getInsets(WindowInsetsCompat.Type.ime() or WindowInsetsCompat.Type.displayCutout())
+            val mask = if (isOnNativeHome()) {
+                WindowInsetsCompat.Type.ime() or WindowInsetsCompat.Type.displayCutout()
+            } else {
+                WindowInsetsCompat.Type.systemBars() or WindowInsetsCompat.Type.ime()
+            }
+            val pad = insets.getInsets(mask)
             v.setPadding(pad.left, pad.top, pad.right, pad.bottom)
             WindowInsetsCompat.CONSUMED
         }
@@ -887,6 +906,7 @@ class Main : AppCompatActivity() {
                     .withEndAction {
                         binding.landingView.visibility = View.GONE
                         binding.landingView.alpha = 1f
+                        applySystemBarMode()
                     }
                     .start()
             } else {
@@ -909,6 +929,7 @@ class Main : AppCompatActivity() {
             }
             resetOledIdleTimer()
         }
+        applySystemBarMode()
         syncDockDestination()
     }
 
@@ -943,6 +964,7 @@ class Main : AppCompatActivity() {
         } else {
             syncHomeVisibility(animateWebReveal = false)
         }
+        applySystemBarMode()
         syncDockDestination()
     }
 
@@ -954,6 +976,7 @@ class Main : AppCompatActivity() {
         binding.settingsInclude.settingsRoot.visibility = View.GONE
         binding.fileManagerInclude.fileManagerRoot.visibility = View.VISIBLE
         fileManager.open()
+        applySystemBarMode()
         syncDockDestination()
     }
 
@@ -964,6 +987,7 @@ class Main : AppCompatActivity() {
         binding.logsInclude.logRoot.visibility = if (currentTab == Tab.LOGS) View.VISIBLE else View.GONE
         binding.settingsInclude.settingsRoot.visibility = if (currentTab == Tab.SETTINGS) View.VISIBLE else View.GONE
         if (currentTab == Tab.SETTINGS) refreshStorageAsync()
+        applySystemBarMode()
         syncDockDestination()
     }
 
@@ -1266,7 +1290,7 @@ class Main : AppCompatActivity() {
 
     override fun onResume() {
         super.onResume()
-        applyImmersiveSystemBars()
+        applySystemBarMode()
         if (pendingOverlayEnable && KeepAlive.canDrawOverlays(this)) {
             pendingOverlayEnable = false
             Prefs.setOverlayKeepAlive(this, true)

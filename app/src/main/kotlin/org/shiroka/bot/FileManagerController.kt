@@ -8,16 +8,16 @@ import android.net.Uri
 import android.provider.OpenableColumns
 import android.text.Editable
 import android.text.TextWatcher
-import android.view.ContextThemeWrapper
+import android.util.TypedValue
 import android.view.Gravity
 import android.view.View
 import android.view.ViewGroup
 import android.widget.EditText
+import android.widget.ImageButton
 import android.widget.ImageView
 import android.widget.LinearLayout
 import android.widget.TextView
 import android.widget.Toast
-import com.google.android.material.button.MaterialButton
 import com.google.android.material.card.MaterialCardView
 import com.google.android.material.color.MaterialColors
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
@@ -170,7 +170,9 @@ internal class FileManagerController(
         }
 
         val surfaceHigh = MaterialColors.getColor(binding.fmListContainer, com.google.android.material.R.attr.colorSurfaceContainerHigh)
-        val iconBtnCtx = ContextThemeWrapper(activity, com.google.android.material.R.style.Widget_Material3Expressive_Button_IconButton_Standard)
+        val borderlessRipple = TypedValue().also {
+            activity.theme.resolveAttribute(android.R.attr.selectableItemBackgroundBorderless, it, true)
+        }.resourceId
 
         entries.forEachIndexed { index, file ->
             val shapeOverlay = when {
@@ -200,7 +202,7 @@ internal class FileManagerController(
                     true
                 }
             }
-            card.addView(buildFileRow(file, iconBtnCtx), ViewGroup.LayoutParams(-1, ViewGroup.LayoutParams.WRAP_CONTENT))
+            card.addView(buildFileRow(file, borderlessRipple), ViewGroup.LayoutParams(-1, ViewGroup.LayoutParams.WRAP_CONTENT))
             val lp = LinearLayout.LayoutParams(-1, ViewGroup.LayoutParams.WRAP_CONTENT)
             if (index < entries.lastIndex) lp.bottomMargin = dp(2)
             binding.fmListContainer.addView(card, lp)
@@ -209,7 +211,7 @@ internal class FileManagerController(
         binding.fmListScroll.post { binding.fmListScroll.scrollTo(0, 0) }
     }
 
-    private fun buildFileRow(file: File, iconBtnCtx: ContextThemeWrapper): LinearLayout {
+    private fun buildFileRow(file: File, borderlessRipple: Int): LinearLayout {
         val row = LinearLayout(activity).apply {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER_VERTICAL
@@ -265,8 +267,11 @@ internal class FileManagerController(
         infoCol.addView(metaView)
         row.addView(infoCol, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
 
-        val moreBtn = MaterialButton(iconBtnCtx, null, 0).apply {
-            setIconResource(R.drawable.ic_more_vert_24)
+        val moreBtn = ImageButton(activity).apply {
+            setImageResource(R.drawable.ic_more_vert_24)
+            setColorFilter(MaterialColors.getColor(this, com.google.android.material.R.attr.colorOnSurfaceVariant))
+            setBackgroundResource(borderlessRipple)
+            scaleType = ImageView.ScaleType.CENTER
             contentDescription = "更多操作"
             setOnClickListener { showItemMenu(file) }
         }
