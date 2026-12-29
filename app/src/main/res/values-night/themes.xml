@@ -18,6 +18,7 @@
         <item name="colorOnError">#690005</item>
         <item name="colorErrorContainer">#93000A</item>
         <item name="colorOnErrorContainer">#FFDAD6</item>
+        <item name="android:windowBackground">?attr/colorSurface</item>
         <item name="android:colorBackground">#191716</item>
         <item name="colorSurface">#191716</item>
         <item name="colorOnSurface">#ECE7E5</item>
@@ -50,6 +51,7 @@
         <item name="colorOnError">#690005</item>
         <item name="colorErrorContainer">#93000A</item>
         <item name="colorOnErrorContainer">#FFDAD6</item>
+        <item name="android:windowBackground">?attr/colorSurface</item>
         <item name="android:colorBackground">#16181A</item>
         <item name="colorSurface">#16181A</item>
         <item name="colorOnSurface">#E7E8EA</item>

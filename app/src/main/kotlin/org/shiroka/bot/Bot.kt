@@ -33,7 +33,7 @@ class Bot : Service() {
         const val ACTION_STOP = "org.shiroka.bot.STOP"
         const val ACTION_RESTART = "org.shiroka.bot.RESTART"
         const val ACTION_SYNC_KEEPALIVE = "org.shiroka.bot.SYNC_KEEPALIVE"
-        const val READY_MARKER = "ready-7"
+        const val READY_MARKER = "ready-8-beta1"
         private const val SUPERVISED_RESTART_EXIT_CODE = 75
 
         private const val CHANNEL_ID = "bot"
@@ -397,7 +397,9 @@ class Bot : Service() {
                 "$lib/libstart.so",
                 fxr,
                 root,
-                launchTarget
+                launchTarget,
+                "--no-console",
+                "--supervised"
             ).apply {
                 directory(dataDir)
                 redirectErrorStream(true)
@@ -408,14 +410,14 @@ class Bot : Service() {
             env["DOTNET_BUNDLE_EXTRACT_BASE_DIR"] = bundleCacheDir.path
             env["SHIROBOT_HOME"] = dataDir.path
             env["SHIROBOT_HOST_UPDATE_DIR"] = hostDir.path
-            env["SHIROBOT_HOST_LAUNCHER"] = listOf(
+            env["SHIROBOT_HOST_LAUNCHER"] = org.json.JSONArray(listOf(
                 "$lib/libmusl.so",
                 "--library-path",
                 base.toString(),
                 "$lib/libstart.so",
                 fxr,
                 root
-            ).joinToString("\n")
+            )).toString()
             env["FONTCONFIG_FILE"] = fonts.path
             env["FONTCONFIG_PATH"] = base.path
             val release = Build.VERSION.RELEASE

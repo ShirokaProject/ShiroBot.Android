@@ -4,7 +4,6 @@
     android:id="@+id/settingsRoot"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:background="?attr/colorSurface"
     android:orientation="vertical">
 
     <!-- Expressive Header -->
@@ -21,7 +20,7 @@
         <TextView
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:text="设置与保活"
+            android:text="@string/settings"
             android:textAppearance="?attr/textAppearanceHeadlineSmallEmphasized"
             android:textColor="?attr/colorOnSurface" />
 
@@ -40,7 +39,7 @@
             android:minWidth="0dp"
             android:paddingStart="16dp"
             android:paddingEnd="16dp"
-            android:text="启动"
+            android:text="@string/start"
             app:icon="@drawable/ic_play_24"
             app:iconSize="18dp" />
     </LinearLayout>
@@ -59,6 +58,15 @@
             android:paddingTop="4dp"
             android:paddingEnd="16dp"
             android:paddingBottom="28dp">
+
+            <com.google.android.material.materialswitch.MaterialSwitch
+                android:id="@+id/pinNavigation"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:minHeight="56dp"
+                android:paddingHorizontal="8dp"
+                android:text="@string/pin_navigation"
+                android:textAppearance="?attr/textAppearanceTitleMedium" />
 
             <!-- Expressive Hero Status Banner -->
             <com.google.android.material.card.MaterialCardView
@@ -94,6 +102,7 @@
                             app:strokeWidth="0dp">
 
                             <ImageView
+                                android:contentDescription="@null"
                                 android:id="@+id/heroStatusIcon"
                                 android:layout_width="22dp"
                                 android:layout_height="22dp"
@@ -122,7 +131,7 @@
                             android:id="@+id/tvHeroTitle"
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
-                            android:text="服务未运行"
+                            android:text="@string/service_stopped"
                             android:textAppearance="?attr/textAppearanceTitleMediumEmphasized"
                             android:textColor="?attr/colorOnPrimaryContainer" />
 
@@ -131,7 +140,7 @@
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
                             android:layout_marginTop="2dp"
-                            android:text="已就绪 0 项保活策略"
+                            android:text="@string/keep_alive_summary"
                             android:textAppearance="?attr/textAppearanceBodySmall"
                             android:textColor="?attr/colorOnPrimaryContainer" />
                     </LinearLayout>
@@ -141,7 +150,7 @@
                         style="@style/Widget.Material3Expressive.Button.IconButton.Filled"
                         android:layout_width="44dp"
                         android:layout_height="44dp"
-                        android:contentDescription="文件管理"
+                        android:contentDescription="@string/files"
                         android:insetLeft="0dp"
                         android:insetTop="0dp"
                         android:insetRight="0dp"
@@ -161,7 +170,7 @@
                 style="@style/Widget.ShiroBot.SectionHeader"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:text="后台保活" />
+                android:text="@string/background_keep_alive" />
 
             <!-- 1. Notification Keep-Alive (First) -->
             <com.google.android.material.card.MaterialCardView
@@ -184,6 +193,7 @@
                     android:paddingBottom="14dp">
 
                     <ImageView
+                        android:contentDescription="@null"
                         android:layout_width="22dp"
                         android:layout_height="22dp"
                         android:layout_marginEnd="14dp"
@@ -200,7 +210,7 @@
                         <TextView
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
-                            android:text="常驻通知保活"
+                            android:text="@string/notification_title"
                             android:textAppearance="?attr/textAppearanceTitleMedium"
                             android:textColor="?attr/colorOnSurface" />
 
@@ -209,7 +219,7 @@
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
                             android:layout_marginTop="2dp"
-                            android:text="前台服务锁定常驻通知，提供快捷重启与停止按钮"
+                            android:text="@string/notification_desc"
                             android:textAppearance="?attr/textAppearanceBodySmall"
                             android:textColor="?attr/colorOnSurfaceVariant" />
                     </LinearLayout>
@@ -240,6 +250,7 @@
                     android:paddingBottom="14dp">
 
                     <ImageView
+                        android:contentDescription="@null"
                         android:layout_width="22dp"
                         android:layout_height="22dp"
                         android:layout_marginEnd="14dp"
@@ -256,7 +267,7 @@
                         <TextView
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
-                            android:text="悬浮窗保活"
+                            android:text="@string/overlay_title"
                             android:textAppearance="?attr/textAppearanceTitleMedium"
                             android:textColor="?attr/colorOnSurface" />
 
@@ -265,7 +276,7 @@
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
                             android:layout_marginTop="2dp"
-                            android:text="挂载系统级悬浮窗，提高后台进程优先级"
+                            android:text="@string/overlay_desc"
                             android:textAppearance="?attr/textAppearanceBodySmall"
                             android:textColor="?attr/colorOnSurfaceVariant" />
                     </LinearLayout>
@@ -296,6 +307,7 @@
                     android:paddingBottom="14dp">
 
                     <ImageView
+                        android:contentDescription="@null"
                         android:layout_width="22dp"
                         android:layout_height="22dp"
                         android:layout_marginEnd="14dp"
@@ -312,7 +324,7 @@
                         <TextView
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
-                            android:text="隐形 1px 悬浮窗模式"
+                            android:text="@string/pixel_title"
                             android:textAppearance="?attr/textAppearanceTitleMedium"
                             android:textColor="?attr/colorOnSurface" />
 
@@ -320,7 +332,7 @@
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
                             android:layout_marginTop="2dp"
-                            android:text="开启后完全透明不可点；关闭则显示可拖动微缩浮标"
+                            android:text="@string/pixel_desc"
                             android:textAppearance="?attr/textAppearanceBodySmall"
                             android:textColor="?attr/colorOnSurfaceVariant" />
                     </LinearLayout>
@@ -356,6 +368,7 @@
                         android:orientation="horizontal">
 
                         <ImageView
+                            android:contentDescription="@null"
                             android:layout_width="22dp"
                             android:layout_height="22dp"
                             android:layout_marginEnd="14dp"
@@ -372,7 +385,7 @@
                             <TextView
                                 android:layout_width="wrap_content"
                                 android:layout_height="wrap_content"
-                                android:text="Root 授权保活"
+                                android:text="@string/root_title"
                                 android:textAppearance="?attr/textAppearanceTitleMedium"
                                 android:textColor="?attr/colorOnSurface" />
 
@@ -381,7 +394,7 @@
                                 android:layout_width="wrap_content"
                                 android:layout_height="wrap_content"
                                 android:layout_marginTop="2dp"
-                                android:text="设置 App 与 Bot 进程 oom_score_adj=-1000 及系统白名单"
+                                android:text="@string/root_desc"
                                 android:textAppearance="?attr/textAppearanceBodySmall"
                                 android:textColor="?attr/colorOnSurfaceVariant" />
                         </LinearLayout>
@@ -402,7 +415,7 @@
                         android:layout_marginTop="10dp"
                         android:insetTop="0dp"
                         android:insetBottom="0dp"
-                        android:text="检测 / 立即应用 Root 保活" />
+                        android:text="@string/root_test" />
                 </LinearLayout>
             </com.google.android.material.card.MaterialCardView>
 
@@ -424,6 +437,7 @@
                     android:paddingBottom="14dp">
 
                     <ImageView
+                        android:contentDescription="@null"
                         android:layout_width="22dp"
                         android:layout_height="22dp"
                         android:layout_marginEnd="14dp"
@@ -440,7 +454,7 @@
                         <TextView
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
-                            android:text="CPU 唤醒锁 (WakeLock)"
+                            android:text="@string/wake_title"
                             android:textAppearance="?attr/textAppearanceTitleMedium"
                             android:textColor="?attr/colorOnSurface" />
 
@@ -448,7 +462,7 @@
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
                             android:layout_marginTop="2dp"
-                            android:text="熄屏期间保持 CPU 活跃，防止机器人长连接断线"
+                            android:text="@string/wake_desc"
                             android:textAppearance="?attr/textAppearanceBodySmall"
                             android:textColor="?attr/colorOnSurfaceVariant" />
                     </LinearLayout>
@@ -479,6 +493,7 @@
                     android:paddingBottom="14dp">
 
                     <ImageView
+                        android:contentDescription="@null"
                         android:layout_width="22dp"
                         android:layout_height="22dp"
                         android:layout_marginEnd="14dp"
@@ -495,7 +510,7 @@
                         <TextView
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
-                            android:text="忽略电池优化 (Doze 白名单)"
+                            android:text="@string/battery_title"
                             android:textAppearance="?attr/textAppearanceTitleMedium"
                             android:textColor="?attr/colorOnSurface" />
 
@@ -504,7 +519,7 @@
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
                             android:layout_marginTop="2dp"
-                            android:text="检查中…"
+                            android:text="@string/checking"
                             android:textAppearance="?attr/textAppearanceBodySmall"
                             android:textColor="?attr/colorOnSurfaceVariant" />
                     </LinearLayout>
@@ -519,7 +534,7 @@
                         android:minWidth="0dp"
                         android:paddingStart="16dp"
                         android:paddingEnd="16dp"
-                        android:text="去设置" />
+                        android:text="@string/open_settings" />
                 </LinearLayout>
             </com.google.android.material.card.MaterialCardView>
 
@@ -540,6 +555,7 @@
                     android:paddingBottom="14dp">
 
                     <ImageView
+                        android:contentDescription="@null"
                         android:layout_width="22dp"
                         android:layout_height="22dp"
                         android:layout_marginEnd="14dp"
@@ -556,7 +572,7 @@
                         <TextView
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
-                            android:text="异常退出自动重启"
+                            android:text="@string/restart_title"
                             android:textAppearance="?attr/textAppearanceTitleMedium"
                             android:textColor="?attr/colorOnSurface" />
 
@@ -564,7 +580,7 @@
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
                             android:layout_marginTop="2dp"
-                            android:text="服务非手动停止而意外退出时，3 秒后自动拉起"
+                            android:text="@string/restart_desc"
                             android:textAppearance="?attr/textAppearanceBodySmall"
                             android:textColor="?attr/colorOnSurfaceVariant" />
                     </LinearLayout>
@@ -582,7 +598,7 @@
                 style="@style/Widget.ShiroBot.SectionHeader"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:text="启动与自动化" />
+                android:text="@string/automation" />
 
             <com.google.android.material.card.MaterialCardView
                 style="@style/Widget.ShiroBot.SegmentedCard.First"
@@ -601,6 +617,7 @@
                     android:paddingBottom="14dp">
 
                     <ImageView
+                        android:contentDescription="@null"
                         android:layout_width="22dp"
                         android:layout_height="22dp"
                         android:layout_marginEnd="14dp"
@@ -617,7 +634,7 @@
                         <TextView
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
-                            android:text="开机自动启动服务"
+                            android:text="@string/boot_title"
                             android:textAppearance="?attr/textAppearanceTitleMedium"
                             android:textColor="?attr/colorOnSurface" />
 
@@ -625,7 +642,7 @@
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
                             android:layout_marginTop="2dp"
-                            android:text="设备重启完成后自动拉起 ShiroBot 后台服务"
+                            android:text="@string/boot_desc"
                             android:textAppearance="?attr/textAppearanceBodySmall"
                             android:textColor="?attr/colorOnSurfaceVariant" />
                     </LinearLayout>
@@ -655,6 +672,7 @@
                     android:paddingBottom="14dp">
 
                     <ImageView
+                        android:contentDescription="@null"
                         android:layout_width="22dp"
                         android:layout_height="22dp"
                         android:layout_marginEnd="14dp"
@@ -671,7 +689,7 @@
                         <TextView
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
-                            android:text="打开应用自动启动服务"
+                            android:text="@string/launch_title"
                             android:textAppearance="?attr/textAppearanceTitleMedium"
                             android:textColor="?attr/colorOnSurface" />
 
@@ -679,7 +697,7 @@
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
                             android:layout_marginTop="2dp"
-                            android:text="进入 App 时若服务未运行则立即启动"
+                            android:text="@string/launch_desc"
                             android:textAppearance="?attr/textAppearanceBodySmall"
                             android:textColor="?attr/colorOnSurfaceVariant" />
                     </LinearLayout>
@@ -708,6 +726,7 @@
                     android:paddingBottom="14dp">
 
                     <ImageView
+                        android:contentDescription="@null"
                         android:layout_width="22dp"
                         android:layout_height="22dp"
                         android:layout_marginEnd="14dp"
@@ -724,7 +743,7 @@
                         <TextView
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
-                            android:text="OLED 防烧屏保护"
+                            android:text="@string/oled_title"
                             android:textAppearance="?attr/textAppearanceTitleMedium"
                             android:textColor="?attr/colorOnSurface" />
 
@@ -732,7 +751,7 @@
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
                             android:layout_marginTop="2dp"
-                            android:text="隐藏系统栏，主界面无操作 30 秒后自动纯黑降亮与像素缓移"
+                            android:text="@string/oled_desc"
                             android:textAppearance="?attr/textAppearanceBodySmall"
                             android:textColor="?attr/colorOnSurfaceVariant" />
                     </LinearLayout>
@@ -750,7 +769,7 @@
                 style="@style/Widget.ShiroBot.SectionHeader"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:text="常用功能" />
+                android:text="@string/shortcuts" />
 
             <LinearLayout
                 android:id="@+id/toolsCardContent"
@@ -763,7 +782,7 @@
                 style="@style/Widget.ShiroBot.SectionHeader"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:text="运行状态与环境" />
+                android:text="@string/environment" />
 
             <com.google.android.material.card.MaterialCardView
                 style="@style/Widget.ShiroBot.SegmentedCard.Single"

@@ -13,3 +13,6 @@ app/build/
 local.properties
 app/src/main/assets/runtime.zip
 app/src/main/jniLibs/
+
+.kotlin/
+hs_err_pid*.log

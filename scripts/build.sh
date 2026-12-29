@@ -1,6 +1,12 @@
 #!/usr/bin/env bash
 set -euo pipefail
 root=$(cd "$(dirname "$0")/.." && pwd)
+build_type=${BUILD_TYPE:-debug}
+case "$build_type" in
+  debug) task=assembleDebug ;;
+  release) task=assembleRelease ;;
+  *) echo "BUILD_TYPE must be debug or release" >&2; exit 1 ;;
+esac
 sdk=${SDK:-/tmp/sbapk}
 runtime=${RUNTIME:-$sdk/flat}
 bot=${BOT:-/tmp/sbmusl/bot}
@@ -25,7 +31,9 @@ if [ -z "${JAVA_HOME:-}" ]; then
 fi
 
 key=$root/debug.jks
-test -f "$key" || keytool -genkeypair -keystore "$key" -storepass android -keypass android -alias debug -keyalg RSA -validity 3650 -dname CN=ShiroBotDebug
+if [[ "$build_type" != release || "${UNSIGNED_RELEASE:-0}" != 1 ]]; then
+  test -f "$key" || keytool -genkeypair -keystore "$key" -storepass android -keypass android -alias debug -keyalg RSA -validity 3650 -dname CN=ShiroBotDebug
+fi
 
 # Resolve Android SDK root (supports standard ANDROID_HOME/ANDROID_SDK_ROOT or lightweight SDK dir)
 sdk_root=${ANDROID_HOME:-${ANDROID_SDK_ROOT:-}}
@@ -79,15 +87,19 @@ if [ "${SKIP_RUNTIME_ZIP:-0}" != "1" ] || [ ! -f "$assets_dir/runtime.zip" ]; th
   (cd "$stage/payload" && zip -q0r "$assets_dir/runtime.zip" .)
 fi
 
-# Build signed APK via Gradle
+# Build signed APK via Gradle (BUILD_TYPE=release for a non-debuggable APK)
 cd "$root"
 if [ -x "$root/gradlew" ]; then
-  "$root/gradlew" assembleDebug --no-daemon
+  "$root/gradlew" "$task" --no-daemon
 else
-  gradle assembleDebug --no-daemon
+  gradle "$task" --no-daemon
 fi
 
-cp "$root/app/build/outputs/apk/debug/app-debug.apk" "$root/ShiroBot.apk"
+if [[ "$build_type" == release && "${UNSIGNED_RELEASE:-0}" == 1 ]]; then
+  cp "$root/app/build/outputs/apk/release/app-release-unsigned.apk" "$root/ShiroBot-unsigned.apk"
+  exit 0
+fi
+cp "$root/app/build/outputs/apk/$build_type/app-$build_type.apk" "$root/ShiroBot.apk"
 if [ -x "$sdk_root/build-tools/35.0.0/apksigner" ]; then
   "$sdk_root/build-tools/35.0.0/apksigner" verify "$root/ShiroBot.apk"
 fi

@@ -4,7 +4,6 @@
     android:id="@+id/logRoot"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:background="?attr/colorSurface"
     android:orientation="vertical">
 
     <!-- Expressive Top Bar -->
@@ -21,7 +20,7 @@
         <TextView
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:text="运行日志"
+            android:text="@string/logs"
             android:textAppearance="?attr/textAppearanceHeadlineSmallEmphasized"
             android:textColor="?attr/colorOnSurface" />
 
@@ -42,7 +41,7 @@
                 android:paddingTop="4dp"
                 android:paddingEnd="11dp"
                 android:paddingBottom="4dp"
-                android:text="0 条"
+                android:text="@string/zero_logs"
                 android:textAppearance="?attr/textAppearanceLabelMediumEmphasized"
                 android:textColor="?attr/colorOnSecondaryContainer" />
         </com.google.android.material.card.MaterialCardView>
@@ -62,7 +61,7 @@
             android:minWidth="0dp"
             android:paddingStart="16dp"
             android:paddingEnd="16dp"
-            android:text="启动"
+            android:text="@string/start"
             app:icon="@drawable/ic_play_24"
             app:iconSize="18dp" />
     </LinearLayout>
@@ -93,7 +92,7 @@
                 android:insetBottom="0dp"
                 android:paddingStart="14dp"
                 android:paddingEnd="14dp"
-                android:text="自动滚底"
+                android:text="@string/auto_scroll"
                 app:icon="@drawable/ic_check_16"
                 app:iconSize="16dp" />
 
@@ -106,7 +105,7 @@
                 android:insetBottom="0dp"
                 android:paddingStart="14dp"
                 android:paddingEnd="14dp"
-                android:text="置底"
+                android:text="@string/scroll_bottom"
                 app:icon="@drawable/ic_arrow_downward_24"
                 app:iconSize="16dp" />
 
@@ -119,7 +118,7 @@
                 android:insetBottom="0dp"
                 android:paddingStart="14dp"
                 android:paddingEnd="14dp"
-                android:text="复制"
+                android:text="@string/copy"
                 app:icon="@drawable/ic_copy_24"
                 app:iconSize="16dp" />
 
@@ -132,7 +131,7 @@
                 android:insetBottom="0dp"
                 android:paddingStart="14dp"
                 android:paddingEnd="14dp"
-                android:text="清空"
+                android:text="@string/clear"
                 app:icon="@drawable/ic_delete_24"
                 app:iconSize="16dp" />
 
@@ -145,7 +144,7 @@
                 android:insetBottom="0dp"
                 android:paddingStart="14dp"
                 android:paddingEnd="14dp"
-                android:text="检测市场"
+                android:text="@string/check_market"
                 app:icon="@drawable/ic_refresh_24"
                 app:iconSize="16dp" />
         </com.google.android.material.button.MaterialButtonGroup>
@@ -184,7 +183,7 @@
                 android:paddingTop="16dp"
                 android:paddingEnd="18dp"
                 android:paddingBottom="26dp"
-                android:text="暂无运行记录"
+                android:text="@string/no_logs"
                 android:textColor="@color/terminal_fg"
                 android:textSize="12sp" />
         </ScrollView>

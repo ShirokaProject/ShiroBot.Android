@@ -1,26 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <!-- Fallback Material 3 Expressive seed palette for Android 9-11 (Android 12+ uses Material You Dynamic Color) -->
-    <color name="md_theme_primary">#4C57A9</color>
-    <color name="md_theme_onPrimary">#FFFFFF</color>
-    <color name="md_theme_primaryContainer">#DFE0FF</color>
-    <color name="md_theme_onPrimaryContainer">#000E5E</color>
-
-    <color name="md_theme_secondary">#5B5D72</color>
-    <color name="md_theme_onSecondary">#FFFFFF</color>
-    <color name="md_theme_secondaryContainer">#E0E1F9</color>
-    <color name="md_theme_onSecondaryContainer">#181A2C</color>
-
-    <color name="md_theme_tertiary">#78536D</color>
-    <color name="md_theme_onTertiary">#FFFFFF</color>
-    <color name="md_theme_tertiaryContainer">#FFD7F1</color>
-    <color name="md_theme_onTertiaryContainer">#2E1127</color>
-
-    <color name="md_theme_error">#BA1A1A</color>
-    <color name="md_theme_onError">#FFFFFF</color>
-    <color name="md_theme_errorContainer">#FFDAD6</color>
-    <color name="md_theme_onErrorContainer">#410002</color>
-
     <color name="terminal_bg">#0F131A</color>
     <color name="terminal_fg">#DCE5F5</color>
     <color name="terminal_dim">#7D8CA3</color>

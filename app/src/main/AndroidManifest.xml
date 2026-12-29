@@ -13,9 +13,12 @@
     <application
         android:name=".ShiroBotApp"
         android:allowBackup="false"
+        android:fullBackupContent="false"
+        android:dataExtractionRules="@xml/data_extraction_rules"
         android:enableOnBackInvokedCallback="false"
         android:icon="@drawable/icon"
-        android:label="ShiroBot"
+        android:label="@string/app_name"
+        android:supportsRtl="false"
         android:theme="@style/Theme.ShiroBot"
         android:usesCleartextTraffic="true">
 

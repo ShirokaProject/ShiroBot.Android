@@ -38,7 +38,13 @@ internal object KeepAlive {
     }
 
     private var wakeLock: PowerManager.WakeLock? = null
-    private var overlayView: View? = null
+    // WindowManager owns the attached view until removeViewImmediate.
+    private var overlayRef: java.lang.ref.WeakReference<View>? = null
+    private var overlayView: View?
+        get() = overlayRef?.get()
+        set(value) {
+            overlayRef = value?.let { java.lang.ref.WeakReference(it) }
+        }
     private var overlayParams: WindowManager.LayoutParams? = null
     private var overlayPixelModeCurrent: Boolean? = null
 
@@ -113,32 +119,45 @@ internal object KeepAlive {
         }
     }
 
+    private const val WAKE_TIMEOUT_MS = 10 * 60_000L
+    private val renewWakeLock = Runnable { acquireWakeLock() }
+
+    @Synchronized
+    private fun acquireWakeLock() {
+        val lock = wakeLock ?: return
+        try {
+            val wasHeld = lock.isHeld
+            // A non-reference-counted lock resets its timeout on each acquisition.
+            lock.acquire(WAKE_TIMEOUT_MS)
+            mainHandler.removeCallbacks(renewWakeLock)
+            mainHandler.postDelayed(renewWakeLock, WAKE_TIMEOUT_MS / 2)
+            if (!wasHeld) Bot.log("已启用 CPU 唤醒锁保活")
+        } catch (e: Exception) {
+            Bot.log("CPU 唤醒锁获取失败 · ${e.javaClass.simpleName}")
+        }
+    }
+
     @Synchronized
     fun syncWakeLock(context: Context, active: Boolean) {
-        val want = active && Prefs.wakeLockKeepAlive(context)
-        if (want) {
+        if (active && Prefs.wakeLockKeepAlive(context)) {
             if (wakeLock == null) {
                 val pm = context.applicationContext.getSystemService(PowerManager::class.java) ?: return
                 wakeLock = pm.newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, "ShiroBot:KeepAlive").apply {
                     setReferenceCounted(false)
                 }
             }
-            if (wakeLock?.isHeld == false) {
-                try {
-                    wakeLock?.acquire()
-                    Bot.log("已启用 CPU 唤醒锁保活")
-                } catch (e: Exception) {
-                    Bot.log("CPU 唤醒锁获取失败 · ${e.javaClass.simpleName}")
-                }
-            }
-        } else {
-            val lock = wakeLock
-            if (lock != null && lock.isHeld) {
-                try {
-                    lock.release()
-                    Bot.log("已释放 CPU 唤醒锁")
-                } catch (_: Exception) {
-                }
+            if (wakeLock?.isHeld == false) acquireWakeLock()
+            return
+        }
+        mainHandler.removeCallbacks(renewWakeLock)
+        val lock = wakeLock ?: return
+        wakeLock = null
+        if (lock.isHeld) {
+            try {
+                lock.release()
+                Bot.log("已释放 CPU 唤醒锁")
+            } catch (e: Exception) {
+                Bot.log("CPU 唤醒锁释放失败 · ${e.javaClass.simpleName}")
             }
         }
     }
@@ -412,11 +431,11 @@ internal object KeepAlive {
         val mins = (totalSec % 3600L) / 60L
         val secs = totalSec % 60L
         return if (hours > 0L) {
-            String.format("%d小时%02d分%02d秒", hours, mins, secs)
+            String.format(java.util.Locale.ROOT, "%d小时%02d分%02d秒", hours, mins, secs)
         } else if (mins > 0L) {
-            String.format("%02d分%02d秒", mins, secs)
+            String.format(java.util.Locale.ROOT, "%02d分%02d秒", mins, secs)
         } else {
-            String.format("%d秒", secs)
+            String.format(java.util.Locale.ROOT, "%d秒", secs)
         }
     }
 
@@ -433,9 +452,9 @@ internal object KeepAlive {
 
     fun formatBytes(bytes: Long): String {
         return when {
-            bytes >= 1024L * 1024L * 1024L -> String.format("%.2f GB", bytes / (1024.0 * 1024.0 * 1024.0))
-            bytes >= 1024L * 1024L -> String.format("%.1f MB", bytes / (1024.0 * 1024.0))
-            bytes >= 1024L -> String.format("%.1f KB", bytes / 1024.0)
+            bytes >= 1024L * 1024L * 1024L -> String.format(java.util.Locale.ROOT, "%.2f GB", bytes / (1024.0 * 1024.0 * 1024.0))
+            bytes >= 1024L * 1024L -> String.format(java.util.Locale.ROOT, "%.1f MB", bytes / (1024.0 * 1024.0))
+            bytes >= 1024L -> String.format(java.util.Locale.ROOT, "%.1f KB", bytes / 1024.0)
             else -> "$bytes B"
         }
     }

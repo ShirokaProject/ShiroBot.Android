@@ -15,18 +15,21 @@ ARM64 Android host for ShiroBot (`org.shiroka.bot`), built with Kotlin + Materia
 - JDK 17 or 21
 - Android SDK 35 (`platforms/android-35`, `build-tools/35.0.0`, via `ANDROID_HOME` or `SDK`)
 - Zig 0.17+ (for cross-compiling `native/*.zig` to `aarch64-linux-musl`)
-- Docker (only needed when rebuilding the musl/.NET runtime via `scripts/runtime.sh`)
+- Docker (only needed by `scripts/runtime.sh` to extract the official .NET runtime and build the adapted musl)
 
 Works on Linux, macOS, and Windows (WSL / Git Bash for shell scripts, or `./gradlew` directly).
 
 ## Build
 
 ```bash
-# 1. (Optional) Build musl + Alpine .NET 11 ARM64 runtime once
+# 1. (Optional) Build adapted musl and extract the official Alpine .NET 11 ARM64 runtime once
 SDK=/path/to/sdk bash scripts/runtime.sh
 
 # 2. Pack runtime + single-file ShiroBot host and build APK via Gradle
 SDK=/path/to/sdk RUNTIME=/path/to/flat BOT=/path/to/ShiroBot-Release bash scripts/build.sh
+
+# Non-debuggable APK (uses the project's existing local signing key)
+BUILD_TYPE=release SDK=/path/to/sdk RUNTIME=/path/to/flat BOT=/path/to/ShiroBot-Release bash scripts/build.sh
 
 # Fast UI-only rebuild after runtime.zip is already packaged
 SKIP_RUNTIME_ZIP=1 SDK=/path/to/sdk RUNTIME=/path/to/flat BOT=/path/to/ShiroBot-Release bash scripts/build.sh
@@ -34,7 +37,15 @@ SKIP_RUNTIME_ZIP=1 SDK=/path/to/sdk RUNTIME=/path/to/flat BOT=/path/to/ShiroBot-
 ./gradlew assembleDebug
 ```
 
-Debug signing uses a local `debug.jks` (not tracked in Git; do not ship debug keys for release). Bump `Bot.READY_MARKER` when changing the bundled runtime payload.
+Both build types currently use a local `debug.jks` (not tracked in Git). Configure a dedicated release keystore for production distribution; never upload keystores. Bump `Bot.READY_MARKER` when changing the bundled runtime payload.
+
+`BOT` must point to an extracted `shirobot-host-linux-musl-arm64-framework-dependent.zip` or an equivalent local publish. To build the host and Dashboard from sibling source repositories, use `scripts/prepare.sh` instead. The APK supplies .NET separately; Dashboard self-update replaces only the host and requires a compatible release containing the Android host integration.
+
+## Beta builds
+
+Run **Android beta** from GitHub Actions. The workflow builds the pinned ShiroBot and Dashboard commits from source, then uploads an unsigned ARM64 release APK and SHA-256 checksum. Sign the verified artifact locally with the same key used by the installed app before distributing it. Keep signing keys out of the repository.
+
+The app starts ShiroBot with `--supervised` and handles exit code 75. It passes a JSON argument array in `SHIROBOT_HOST_LAUNCHER` for update checks. Use a host that supports both options.
 
 ## License
 

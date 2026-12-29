@@ -3,8 +3,7 @@
     xmlns:app="http://schemas.android.com/apk/res-auto"
     android:id="@+id/rootLayout"
     android:layout_width="match_parent"
-    android:layout_height="match_parent"
-    android:background="?attr/colorSurface">
+    android:layout_height="match_parent">
 
     <!-- Fullscreen Content Stack -->
     <FrameLayout
@@ -52,7 +51,7 @@
                             android:id="@+id/landingIcon"
                             android:layout_width="match_parent"
                             android:layout_height="match_parent"
-                            android:contentDescription="ShiroBot"
+                            android:contentDescription="@string/app_name"
                             android:scaleType="centerCrop"
                             android:src="@drawable/icon" />
                     </com.google.android.material.card.MaterialCardView>
@@ -61,7 +60,7 @@
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
                         android:layout_marginTop="20dp"
-                        android:text="ShiroBot"
+                        android:text="@string/app_name"
                         android:textAppearance="?attr/textAppearanceHeadlineLargeEmphasized"
                         android:textColor="?attr/colorOnSurface" />
 
@@ -96,7 +95,7 @@
                                 android:id="@+id/landingDetail"
                                 android:layout_width="wrap_content"
                                 android:layout_height="wrap_content"
-                                android:text="服务未启动"
+                                android:text="@string/service_idle"
                                 android:textAppearance="?attr/textAppearanceLabelLarge"
                                 android:textColor="?attr/colorOnSurfaceVariant" />
                         </LinearLayout>
@@ -127,7 +126,7 @@
                             android:insetBottom="0dp"
                             android:paddingStart="20dp"
                             android:paddingEnd="20dp"
-                            android:text="启动服务"
+                            android:text="@string/start_service"
                             app:icon="@drawable/ic_play_24"
                             app:iconGravity="textStart" />
 
@@ -140,7 +139,7 @@
                             android:insetBottom="0dp"
                             android:paddingStart="18dp"
                             android:paddingEnd="18dp"
-                            android:text="停止服务"
+                            android:text="@string/stop_service"
                             android:visibility="gone"
                             app:icon="@drawable/ic_stop_24"
                             app:iconGravity="textStart" />
@@ -164,6 +163,14 @@
             layout="@layout/view_file_manager"
             android:visibility="gone" />
     </FrameLayout>
+
+    <com.google.android.material.bottomnavigation.BottomNavigationView
+        android:id="@+id/mainNav"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_gravity="bottom"
+        app:labelVisibilityMode="labeled"
+        app:itemHorizontalTranslationEnabled="false" />
 
     <!-- Transparent Tap-Outside Scrim when Floating Dock is expanded -->
     <View
@@ -190,10 +197,11 @@
             android:layout_width="50dp"
             android:layout_height="50dp"
             android:clickable="true"
-            android:contentDescription="打开导航胶囊"
+            android:contentDescription="@string/open_dock"
             android:focusable="true">
 
             <ImageView
+                android:contentDescription="@null"
                 android:id="@+id/dockOrbIcon"
                 android:layout_width="22dp"
                 android:layout_height="22dp"
@@ -225,7 +233,7 @@
                 android:layout_width="44dp"
                 android:layout_height="44dp"
                 android:background="@android:color/transparent"
-                android:contentDescription="面板 / 主界面"
+                android:contentDescription="@string/home"
                 android:padding="10dp"
                 android:scaleType="fitCenter"
                 android:src="@drawable/ic_dashboard_24" />
@@ -236,7 +244,7 @@
                 android:layout_height="44dp"
                 android:layout_marginStart="2dp"
                 android:background="@android:color/transparent"
-                android:contentDescription="运行日志"
+                android:contentDescription="@string/logs"
                 android:padding="10dp"
                 android:scaleType="fitCenter"
                 android:src="@drawable/ic_terminal_24" />
@@ -247,7 +255,7 @@
                 android:layout_height="44dp"
                 android:layout_marginStart="2dp"
                 android:background="@android:color/transparent"
-                android:contentDescription="设置与保活"
+                android:contentDescription="@string/settings"
                 android:padding="10dp"
                 android:scaleType="fitCenter"
                 android:src="@drawable/ic_settings_24" />
@@ -258,7 +266,7 @@
                 android:layout_height="44dp"
                 android:layout_marginStart="2dp"
                 android:background="@android:color/transparent"
-                android:contentDescription="文件管理"
+                android:contentDescription="@string/files"
                 android:padding="10dp"
                 android:scaleType="fitCenter"
                 android:src="@drawable/ic_folder_24" />
@@ -275,7 +283,7 @@
                 android:layout_width="38dp"
                 android:layout_height="38dp"
                 android:background="@android:color/transparent"
-                android:contentDescription="收起悬浮栏"
+                android:contentDescription="@string/close_dock"
                 android:padding="9dp"
                 android:scaleType="fitCenter"
                 android:src="@drawable/ic_close_24" />

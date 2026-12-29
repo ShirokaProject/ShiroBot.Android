@@ -1,0 +1,69 @@
+name: Android beta
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  apk:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    env:
+      SDK: /tmp/sbapk
+      CORE: ${{ github.workspace }}/sources/core
+      DASHBOARD: ${{ github.workspace }}/sources/dashboard
+      BUILD_TYPE: release
+      UNSIGNED_RELEASE: '1'
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/checkout@v7
+        with:
+          repository: ShirokaProject/ShiroBot
+          ref: e50cb89bf1a7e26eb59d0f6746bd5e1ae018a94b
+          path: sources/core
+          persist-credentials: false
+      - uses: actions/checkout@v7
+        with:
+          repository: ShirokaProject/Shirobot.Dashboard
+          ref: f3d908567400d773cc00322718814b0b5723982c
+          path: sources/dashboard
+          persist-credentials: false
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: sources/dashboard/.node-version
+      - uses: actions/setup-dotnet@v6
+        with:
+          global-json-file: sources/core/global.json
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: '21'
+      - uses: docker/setup-qemu-action@v3
+        with:
+          platforms: arm64
+      - name: Install Zig and Android SDK
+        run: |
+          curl --retry 3 -fsSL https://ziglang.org/download/0.17.1/zig-x86_64-linux-0.17.1.tar.xz -o /tmp/zig.tar.xz
+          echo '3581863e3cbcfd0fce0efc682ce7e9e93da96668a977791d356a26d2a7e9b17a  /tmp/zig.tar.xz' | sha256sum -c -
+          tar -C /tmp -xf /tmp/zig.tar.xz
+          echo /tmp/zig-x86_64-linux-0.17.1 >> "$GITHUB_PATH"
+          "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" 'platforms;android-35' 'build-tools;35.0.0'
+      - name: Prepare runtime
+        run: bash scripts/runtime.sh
+      - name: Build Dashboard, single-file ARM64 host and APK
+        run: |
+          (cd "$DASHBOARD" && npm ci)
+          bash scripts/prepare.sh
+          unzip -tq ShiroBot-unsigned.apk
+          unzip -p ShiroBot-unsigned.apk assets/runtime.zip > /tmp/runtime.zip
+          unzip -tq /tmp/runtime.zip runtime/shirobot/ShiroBot
+          sha256sum ShiroBot-unsigned.apk > SHA256SUMS
+      - uses: actions/upload-artifact@v6
+        with:
+          name: android-arm64-unsigned
+          path: |
+            ShiroBot-unsigned.apk
+            SHA256SUMS
+          compression-level: 0
+          if-no-files-found: error

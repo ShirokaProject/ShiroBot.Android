@@ -177,10 +177,8 @@ class Main : AppCompatActivity() {
             binding.landingView.visibility == View.VISIBLE
 
     private fun applySystemBarMode() {
-        if (Build.VERSION.SDK_INT >= 28) {
-            window.attributes = window.attributes.apply {
-                layoutInDisplayCutoutMode = WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_SHORT_EDGES
-            }
+        window.attributes = window.attributes.apply {
+            layoutInDisplayCutoutMode = WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_SHORT_EDGES
         }
         val controller = WindowCompat.getInsetsController(window, window.decorView)
         controller.systemBarsBehavior = WindowInsetsControllerCompat.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE
@@ -295,6 +293,7 @@ class Main : AppCompatActivity() {
         setupSettingsView()
         setupFileManager()
         setupFloatingDock()
+        setupNavigation()
         setupBackNavigation()
 
         switchTab(currentTab)
@@ -446,6 +445,40 @@ class Main : AppCompatActivity() {
         }
     }
 
+    private fun setupNavigation() {
+        val nav = binding.mainNav
+        // Insets are already applied to rootLayout.
+        ViewCompat.setOnApplyWindowInsetsListener(nav) { _, insets -> insets }
+        val targets = listOf(binding.dockBtnHome, binding.dockBtnLogs, binding.dockBtnFiles, binding.dockBtnSettings)
+        val labels = listOf(R.string.nav_home, R.string.nav_logs, R.string.nav_files, R.string.nav_settings)
+        val icons = listOf(R.drawable.ic_dashboard_24, R.drawable.ic_terminal_24, R.drawable.ic_folder_24, R.drawable.ic_settings_24)
+        targets.forEachIndexed { i, target ->
+            nav.menu.add(0, target.id, i, labels[i]).setIcon(icons[i])
+        }
+        nav.setOnItemSelectedListener { item ->
+            targets.first { it.id == item.itemId }.performClick()
+            true
+        }
+        val pin = binding.settingsInclude.pinNavigation
+        val prefs = getPreferences(MODE_PRIVATE)
+        fun applyMode() {
+            nav.visibility = if (pin.isChecked) View.VISIBLE else View.GONE
+            binding.floatingDockHost.visibility = if (pin.isChecked) View.GONE else View.VISIBLE
+            val params = binding.contentFrame.layoutParams as android.view.ViewGroup.MarginLayoutParams
+            params.bottomMargin = if (pin.isChecked) nav.height else 0
+            binding.contentFrame.layoutParams = params
+        }
+        nav.addOnLayoutChangeListener { _, _, t, _, b, _, ot, _, ob ->
+            if (b - t != ob - ot) applyMode()
+        }
+        pin.isChecked = prefs.getBoolean("pinNavigation", true)
+        pin.setOnCheckedChangeListener { _, value ->
+            prefs.edit().putBoolean("pinNavigation", value).apply()
+            applyMode()
+        }
+        applyMode()
+    }
+
     private fun setupFloatingDock() {
         dock = FloatingDockController(
             context = this,
@@ -572,7 +605,7 @@ class Main : AppCompatActivity() {
         s.swRoot.setOnCheckedChangeListener { _, checked ->
             if (bindingSettings) return@setOnCheckedChangeListener
             if (checked) {
-                s.tvRootDesc.text = "正在请求 Root 授权…"
+                s.tvRootDesc.text = getString(R.string.root_request)
                 KeepAlive.requestRootAsync { res ->
                     if (isDestroyed) return@requestRootAsync
                     if (res.ok) {
@@ -608,7 +641,7 @@ class Main : AppCompatActivity() {
             KeepAlive.applyRootKeepAliveAsync(this, Bot.childPid, quiet = false) { res ->
                 if (isDestroyed) return@applyRootKeepAliveAsync
                 s.btnRootTest.isEnabled = true
-                s.btnRootTest.text = "检测 / 立即应用 Root 保活"
+                s.btnRootTest.text = getString(R.string.root_test)
                 toast(if (res.ok) "Root 保活成功 · ${res.detail}" else res.detail)
                 refreshSettingsUi()
             }
@@ -839,7 +872,7 @@ class Main : AppCompatActivity() {
         binding.btnLandingPrimary.apply {
             when {
                 showRunningControls -> {
-                    text = "打开 Dashboard"
+                    text = getString(R.string.open_dashboard)
                     setIconResource(R.drawable.ic_dashboard_24)
                     backgroundTintList = ColorStateList.valueOf(priBg)
                     setTextColor(priFg)
@@ -944,6 +977,13 @@ class Main : AppCompatActivity() {
             else -> FloatingDockController.Dest.HOME_NATIVE
         }
         dock.updateDestination(dest)
+        val index = when (dest) {
+            FloatingDockController.Dest.LOGS -> 1
+            FloatingDockController.Dest.FILES -> 2
+            FloatingDockController.Dest.SETTINGS -> 3
+            else -> 0
+        }
+        binding.mainNav.menu.getItem(index).isChecked = true
     }
 
     private fun switchTab(tab: Tab) {
@@ -1035,7 +1075,7 @@ class Main : AppCompatActivity() {
         if (!forceScroll && version == lastRenderedLogVersion) return
         lastRenderedLogVersion = version
         val count = Bot.logCount()
-        binding.logsInclude.logCountBadge.text = "$count 条"
+        binding.logsInclude.logCountBadge.text = getString(R.string.log_count, count)
         binding.logsInclude.logTextView.text = if (count == 0) "暂无运行记录" else formatColoredLogs(Bot.logs())
         if (forceScroll || (Prefs.logAutoScroll(this) && !logUserPausedScroll)) {
             if (forceScroll) logUserPausedScroll = false
@@ -1163,7 +1203,7 @@ class Main : AppCompatActivity() {
             s.swOverlayPixel.isChecked = Prefs.overlayPixelMode(this)
 
             s.swRoot.isChecked = Prefs.rootKeepAlive(this)
-            s.tvRootDesc.text = "当前状态：${KeepAlive.lastRootStatus} · 设置 oom_score_adj=-1000 与白名单"
+            s.tvRootDesc.text = getString(R.string.root_status, KeepAlive.lastRootStatus)
 
             s.swWakeLock.isChecked = Prefs.wakeLockKeepAlive(this)
 

@@ -155,7 +155,7 @@ internal class FileManagerController(
                 ).build()
             }
             val empty = TextView(activity).apply {
-                text = "当前目录为空\n可点击上方「上传」或「新建」"
+                text = context.getString(R.string.empty_folder)
                 textSize = 14f
                 setTextColor(MaterialColors.getColor(this, com.google.android.material.R.attr.colorOnSurfaceVariant))
                 gravity = Gravity.CENTER
