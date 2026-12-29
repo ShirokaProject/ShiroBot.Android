@@ -109,37 +109,19 @@
             </com.google.android.material.button.MaterialButtonGroup>
         </HorizontalScrollView>
 
-        <!-- Quick-Jump Directory Connected Group -->
-        <HorizontalScrollView
+        <!-- Quick-Jump Directory Connected Group (Plugins & Adapters only) -->
+        <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:clipToPadding="false"
+            android:orientation="horizontal"
             android:paddingStart="16dp"
             android:paddingEnd="16dp"
-            android:paddingBottom="10dp"
-            android:scrollbars="none">
+            android:paddingBottom="10dp">
 
             <com.google.android.material.button.MaterialButtonGroup
                 style="@style/Widget.Material3.MaterialButtonGroup.Connected"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content">
-
-                <com.google.android.material.button.MaterialButton
-                    android:id="@+id/btnFmApp"
-                    style="@style/Widget.Material3Expressive.Button.TonalButton"
-                    android:layout_width="wrap_content"
-                    android:layout_height="38dp"
-                    android:gravity="center"
-                    android:insetTop="0dp"
-                    android:insetBottom="0dp"
-                    android:minWidth="0dp"
-                    android:minHeight="0dp"
-                    android:paddingStart="14dp"
-                    android:paddingTop="0dp"
-                    android:paddingEnd="14dp"
-                    android:paddingBottom="0dp"
-                    android:text="app"
-                    android:textSize="13sp" />
 
                 <com.google.android.material.button.MaterialButton
                     android:id="@+id/btnFmPlugins"
@@ -151,11 +133,11 @@
                     android:insetBottom="0dp"
                     android:minWidth="0dp"
                     android:minHeight="0dp"
-                    android:paddingStart="14dp"
+                    android:paddingStart="16dp"
                     android:paddingTop="0dp"
-                    android:paddingEnd="14dp"
+                    android:paddingEnd="16dp"
                     android:paddingBottom="0dp"
-                    android:text="plugins"
+                    android:text="插件目录"
                     android:textSize="13sp" />
 
                 <com.google.android.material.button.MaterialButton
@@ -168,48 +150,14 @@
                     android:insetBottom="0dp"
                     android:minWidth="0dp"
                     android:minHeight="0dp"
-                    android:paddingStart="14dp"
+                    android:paddingStart="16dp"
                     android:paddingTop="0dp"
-                    android:paddingEnd="14dp"
+                    android:paddingEnd="16dp"
                     android:paddingBottom="0dp"
-                    android:text="adapters"
-                    android:textSize="13sp" />
-
-                <com.google.android.material.button.MaterialButton
-                    android:id="@+id/btnFmLogs"
-                    style="@style/Widget.Material3Expressive.Button.TonalButton"
-                    android:layout_width="wrap_content"
-                    android:layout_height="38dp"
-                    android:gravity="center"
-                    android:insetTop="0dp"
-                    android:insetBottom="0dp"
-                    android:minWidth="0dp"
-                    android:minHeight="0dp"
-                    android:paddingStart="14dp"
-                    android:paddingTop="0dp"
-                    android:paddingEnd="14dp"
-                    android:paddingBottom="0dp"
-                    android:text="logs"
-                    android:textSize="13sp" />
-
-                <com.google.android.material.button.MaterialButton
-                    android:id="@+id/btnFmV1"
-                    style="@style/Widget.Material3Expressive.Button.TonalButton"
-                    android:layout_width="wrap_content"
-                    android:layout_height="38dp"
-                    android:gravity="center"
-                    android:insetTop="0dp"
-                    android:insetBottom="0dp"
-                    android:minWidth="0dp"
-                    android:minHeight="0dp"
-                    android:paddingStart="14dp"
-                    android:paddingTop="0dp"
-                    android:paddingEnd="14dp"
-                    android:paddingBottom="0dp"
-                    android:text="v1"
+                    android:text="适配器目录"
                     android:textSize="13sp" />
             </com.google.android.material.button.MaterialButtonGroup>
-        </HorizontalScrollView>
+        </LinearLayout>
 
         <ScrollView
             android:id="@+id/fmListScroll"

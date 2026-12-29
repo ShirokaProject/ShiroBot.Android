@@ -41,9 +41,9 @@ internal class FileManagerController(
     private val onRequestUpload: () -> Unit,
     private val onRequestExport: (fileName: String, mimeType: String) -> Unit
 ) {
-    private val sandboxRoot = File(activity.filesDir, "v1")
-    private val appRoot = File(sandboxRoot, "app")
-    private var currentDir: File = if (appRoot.exists()) appRoot else sandboxRoot
+    private val sandboxRoot = File(File(activity.filesDir, "v1"), "app")
+    private val appRoot = sandboxRoot
+    private var currentDir: File = appRoot
     private var pendingExportFile: File? = null
 
     private var editingFile: File? = null
@@ -66,11 +66,8 @@ internal class FileManagerController(
         binding.btnFmUpload.setOnClickListener { onRequestUpload() }
         binding.btnFmCreate.setOnClickListener { showCreateDialog() }
         binding.btnFmRefresh.setOnClickListener { reload() }
-        binding.btnFmApp.setOnClickListener { jumpTo(appRoot) }
         binding.btnFmPlugins.setOnClickListener { jumpTo(File(appRoot, "plugins")) }
         binding.btnFmAdapters.setOnClickListener { jumpTo(File(appRoot, "adapters")) }
-        binding.btnFmLogs.setOnClickListener { jumpTo(File(appRoot, "logs")) }
-        binding.btnFmV1.setOnClickListener { jumpTo(sandboxRoot) }
 
         binding.btnEditorClose.setOnClickListener { closeEditorWithGuard() }
         binding.btnEditorCopy.setOnClickListener {
@@ -139,7 +136,7 @@ internal class FileManagerController(
     fun reload() {
         val rootPath = sandboxRoot.canonicalPath
         val curPath = currentDir.canonicalPath
-        val rel = if (curPath == rootPath) "/v1" else "/v1" + curPath.removePrefix(rootPath)
+        val rel = if (curPath == rootPath) "/app" else "/app" + curPath.removePrefix(rootPath)
 
         val entries = currentDir.listFiles()?.sortedWith(
             compareBy<File> { !it.isDirectory }.thenBy { it.name.lowercase(Locale.getDefault()) }

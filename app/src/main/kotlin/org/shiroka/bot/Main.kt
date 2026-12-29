@@ -35,6 +35,7 @@ import android.widget.LinearLayout
 import android.widget.ScrollView
 import android.widget.TextView
 import android.widget.Toast
+import androidx.activity.OnBackPressedCallback
 import androidx.activity.enableEdgeToEdge
 import androidx.appcompat.app.AppCompatActivity
 import androidx.appcompat.app.AppCompatDelegate
@@ -294,6 +295,7 @@ class Main : AppCompatActivity() {
         setupSettingsView()
         setupFileManager()
         setupFloatingDock()
+        setupBackNavigation()
 
         switchTab(currentTab)
         refreshSettingsUi()
@@ -1332,17 +1334,54 @@ class Main : AppCompatActivity() {
         }
     }
 
-    @Deprecated("Deprecated in Java")
-    override fun onBackPressed() {
-        when {
-            dock.isExpanded() -> dock.collapse()
-            fileManagerOpen -> {
-                if (!fileManager.handleBack()) closeFileManager()
+    private fun setupBackNavigation() {
+        onBackPressedDispatcher.addCallback(this, object : OnBackPressedCallback(true) {
+            override fun handleOnBackPressed() {
+                when {
+                    dock.isExpanded() -> dock.collapse()
+                    fileManagerOpen -> {
+                        if (!fileManager.handleBack()) closeFileManager()
+                    }
+                    currentTab != Tab.HOME -> switchTab(Tab.HOME)
+                    Bot.active && shownUrl.isNotEmpty() && webContentReady && !dashboardHidden -> {
+                        val history = binding.webView.copyBackForwardList()
+                        val prevUrl = if (history.currentIndex > 0) history.getItemAtIndex(history.currentIndex - 1)?.url else null
+                        if (prevUrl != null && prevUrl.startsWith("http://127.0.0.1")) {
+                            binding.webView.goBack()
+                        } else {
+                            // Return from Dashboard to Native OLED Standby Home screen
+                            dashboardHidden = true
+                            lastStateKey = ""
+                            syncHomeVisibility(animateWebReveal = false)
+                        }
+                    }
+                    Bot.active -> showExitOptionsDialog()
+                    else -> {
+                        isEnabled = false
+                        onBackPressedDispatcher.onBackPressed()
+                    }
+                }
             }
-            currentTab != Tab.HOME -> switchTab(Tab.HOME)
-            shownUrl.isNotEmpty() && !dashboardHidden && binding.webView.canGoBack() -> binding.webView.goBack()
-            else -> @Suppress("DEPRECATION") super.onBackPressed()
-        }
+        })
+    }
+
+    private fun showExitOptionsDialog() {
+        exitOledStandby(animate = false)
+        MaterialAlertDialogBuilder(this)
+            .setTitle("退出 ShiroBot")
+            .setMessage("本地服务仍在运行中，你可以让程序继续留在后台，或停止服务并彻底退出。")
+            .setPositiveButton("继续后台运行") { _, _ ->
+                moveTaskToBack(true)
+            }
+            .setNegativeButton("停止并退出") { _, _ ->
+                Bot.stopBot()
+                finishAndRemoveTask()
+            }
+            .setNeutralButton("取消") { _, _ ->
+                resetOledIdleTimer()
+            }
+            .setOnCancelListener { resetOledIdleTimer() }
+            .show()
     }
 
     override fun onDestroy() {
