@@ -47,7 +47,11 @@ Android extracts the ARM64 payload into the installed native library directory. 
 
 ## Beta builds
 
-Run **Android beta** from GitHub Actions. The workflow builds the pinned ShiroBot and Dashboard commits from source, then uploads an unsigned ARM64 release APK and SHA-256 checksum. Sign the verified artifact locally with the same key used by the installed app before distributing it. Keep signing keys out of the repository.
+Push a `v*` tag (for example `v0.0.3`) to build the pinned ShiroBot and Dashboard commits from source, sign the ARM64 release APK, and publish a GitHub pre-release with the APK and SHA-256 checksum. `app/build.gradle.kts` `versionName` must match the tag without the leading `v`.
+
+The repository needs an `ANDROID_KEYSTORE_BASE64` Actions secret containing the base64-encoded `debug.jks` used by existing releases (for example `base64 < debug.jks`), so installed test builds can be upgraded in place. Keep signing keys out of the repository.
+
+Running **Android beta** from GitHub Actions with an empty `tag` input only builds and uploads the unsigned artifact.
 
 The app starts ShiroBot with `--supervised` and handles exit code 75. It passes a JSON argument array in `SHIROBOT_HOST_LAUNCHER` for update checks. Use a host that supports both options.
 
