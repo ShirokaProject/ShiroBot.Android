@@ -14,6 +14,8 @@ internal object Prefs {
     private const val KEY_BOOT_AUTOSTART = "boot_autostart"
     private const val KEY_LAUNCH_AUTOSTART = "launch_autostart"
     private const val KEY_LOG_AUTO_SCROLL = "log_auto_scroll"
+    private const val KEY_THEME_COLOR = "theme_color"
+    private const val KEY_THEME_MODE = "theme_mode"
 
     private fun sp(context: Context): SharedPreferences =
         context.applicationContext.getSharedPreferences(FILE, Context.MODE_PRIVATE)
@@ -79,5 +81,24 @@ internal object Prefs {
 
     fun setLogAutoScroll(context: Context, value: Boolean) {
         sp(context).edit().putBoolean(KEY_LOG_AUTO_SCROLL, value).apply()
+    }
+
+    fun themeColor(context: Context): String =
+        sp(context).getString(KEY_THEME_COLOR, "paper") ?: "paper"
+
+    fun setThemeColor(context: Context, value: String) {
+        val norm = if (value == "chrome") "chrome" else "paper"
+        sp(context).edit().putString(KEY_THEME_COLOR, norm).apply()
+    }
+
+    fun themeMode(context: Context): String =
+        sp(context).getString(KEY_THEME_MODE, "auto") ?: "auto"
+
+    fun setThemeMode(context: Context, value: String) {
+        val norm = when (value) {
+            "light", "dark" -> value
+            else -> "auto"
+        }
+        sp(context).edit().putString(KEY_THEME_MODE, norm).apply()
     }
 }

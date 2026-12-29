@@ -6,7 +6,7 @@ internal object MobileCss {
           -webkit-tap-highlight-color: transparent !important;
         }
         html, body {
-          overscroll-behavior-y: contain;
+          overscroll-behavior: none !important;
         }
         /* Android APK host owns the local backend token: suppress web remember-key prompt & logout button */
         .remember-prompt,
@@ -180,6 +180,22 @@ internal object MobileCss {
           .md3-content-area {
             padding: 10px 12px 16px !important;
           }
+          .md3-bottom-bar {
+            z-index: 50 !important;
+            position: fixed !important;
+            inset: auto var(--md-space-3) calc(var(--md-space-3) + env(safe-area-inset-bottom, 0px)) var(--md-space-3) !important;
+            height: 62px !important;
+            padding: 0 var(--md-space-1) !important;
+            border: 1px solid var(--app-floating-bar-border) !important;
+            border-radius: var(--md-sys-shape-corner-full) !important;
+            background: var(--app-floating-bar-bg) !important;
+            -webkit-backdrop-filter: var(--app-frosted-blur) !important;
+            backdrop-filter: var(--app-frosted-blur) !important;
+            box-shadow: var(--app-floating-bar-shadow) !important;
+          }
+          .md3-main-area {
+            padding-bottom: calc(86px + env(safe-area-inset-bottom, 0px)) !important;
+          }
           .logs-page {
             gap: 8px !important;
             min-height: 0 !important;
@@ -232,6 +248,24 @@ internal object MobileCss {
                 (document.head || document.documentElement).appendChild(el);
               }
               el.textContent = `$escaped`;
+              try {
+                function reportTheme() {
+                  var root = document.documentElement;
+                  var color = root.getAttribute('data-color') || 'paper';
+                  var mode = root.getAttribute('data-mode') || 'auto';
+                  if (window.ShiroThemeBridge && window.ShiroThemeBridge.onThemeChanged) {
+                    window.ShiroThemeBridge.onThemeChanged(color, mode);
+                  }
+                }
+                reportTheme();
+                if (!window.__shirobotThemeObserver) {
+                  window.__shirobotThemeObserver = new MutationObserver(reportTheme);
+                  window.__shirobotThemeObserver.observe(document.documentElement, {
+                    attributes: true,
+                    attributeFilter: ['data-color', 'data-mode']
+                  });
+                }
+              } catch (e) {}
             })();
         """.trimIndent()
     }

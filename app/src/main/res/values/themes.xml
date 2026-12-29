@@ -1,23 +1,71 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <style name="Theme.ShiroBot" parent="Theme.Material3Expressive.DynamicColors.DayNight.NoActionBar">
-        <item name="colorPrimary">@color/md_theme_primary</item>
-        <item name="colorOnPrimary">@color/md_theme_onPrimary</item>
-        <item name="colorPrimaryContainer">@color/md_theme_primaryContainer</item>
-        <item name="colorOnPrimaryContainer">@color/md_theme_onPrimaryContainer</item>
-        <item name="colorSecondary">@color/md_theme_secondary</item>
-        <item name="colorOnSecondary">@color/md_theme_onSecondary</item>
-        <item name="colorSecondaryContainer">@color/md_theme_secondaryContainer</item>
-        <item name="colorOnSecondaryContainer">@color/md_theme_onSecondaryContainer</item>
-        <item name="colorTertiary">@color/md_theme_tertiary</item>
-        <item name="colorOnTertiary">@color/md_theme_onTertiary</item>
-        <item name="colorTertiaryContainer">@color/md_theme_tertiaryContainer</item>
-        <item name="colorOnTertiaryContainer">@color/md_theme_onTertiaryContainer</item>
-        <item name="colorError">@color/md_theme_error</item>
-        <item name="colorOnError">@color/md_theme_onError</item>
-        <item name="colorErrorContainer">@color/md_theme_errorContainer</item>
-        <item name="colorOnErrorContainer">@color/md_theme_onErrorContainer</item>
+    <!-- Fallback / Default Light: ShiroBot Paper (warm paper & ink, synced with Dashboard) -->
+    <style name="Theme.ShiroBot.Paper" parent="Theme.Material3Expressive.DayNight.NoActionBar">
+        <item name="colorPrimary">#232422</item>
+        <item name="colorOnPrimary">#FDFCF9</item>
+        <item name="colorPrimaryContainer">#E3E2DF</item>
+        <item name="colorOnPrimaryContainer">#1F201E</item>
+        <item name="colorSecondary">#5F5F59</item>
+        <item name="colorOnSecondary">#FFFFFF</item>
+        <item name="colorSecondaryContainer">#E4E2DB</item>
+        <item name="colorOnSecondaryContainer">#1F201C</item>
+        <item name="colorTertiary">#336190</item>
+        <item name="colorOnTertiary">#FFFFFF</item>
+        <item name="colorTertiaryContainer">#E1E9F7</item>
+        <item name="colorOnTertiaryContainer">#002747</item>
+        <item name="colorError">#BA1A1A</item>
+        <item name="colorOnError">#FFFFFF</item>
+        <item name="colorErrorContainer">#FFDAD6</item>
+        <item name="colorOnErrorContainer">#410002</item>
+        <item name="android:colorBackground">#FAF9F6</item>
+        <item name="colorSurface">#FAF9F6</item>
+        <item name="colorOnSurface">#1F201E</item>
+        <item name="colorSurfaceVariant">#E4E2DB</item>
+        <item name="colorOnSurfaceVariant">#5A5A54</item>
+        <item name="colorSurfaceContainerLowest">#FFFFFF</item>
+        <item name="colorSurfaceContainerLow">#F7F6F3</item>
+        <item name="colorSurfaceContainer">#F2F1EE</item>
+        <item name="colorSurfaceContainerHigh">#ECEBE8</item>
+        <item name="colorSurfaceContainerHighest">#E3E2DF</item>
+        <item name="colorOutline">#85847E</item>
+        <item name="colorOutlineVariant">#DFDDD6</item>
     </style>
+
+    <!-- Light: ShiroBot Chrome Blue (synced with Dashboard data-color=chrome) -->
+    <style name="Theme.ShiroBot.Chrome" parent="Theme.Material3Expressive.DayNight.NoActionBar">
+        <item name="colorPrimary">#0856CF</item>
+        <item name="colorOnPrimary">#FFFFFF</item>
+        <item name="colorPrimaryContainer">#DAE2FF</item>
+        <item name="colorOnPrimaryContainer">#001847</item>
+        <item name="colorSecondary">#595F64</item>
+        <item name="colorOnSecondary">#FFFFFF</item>
+        <item name="colorSecondaryContainer">#DDE3E9</item>
+        <item name="colorOnSecondaryContainer">#1A2025</item>
+        <item name="colorTertiary">#0856CF</item>
+        <item name="colorOnTertiary">#FFFFFF</item>
+        <item name="colorTertiaryContainer">#E7E7F2</item>
+        <item name="colorOnTertiaryContainer">#00225C</item>
+        <item name="colorError">#BA1A1A</item>
+        <item name="colorOnError">#FFFFFF</item>
+        <item name="colorErrorContainer">#FFDAD6</item>
+        <item name="colorOnErrorContainer">#410002</item>
+        <item name="android:colorBackground">#F9F9FC</item>
+        <item name="colorSurface">#F9F9FC</item>
+        <item name="colorOnSurface">#1E2022</item>
+        <item name="colorSurfaceVariant">#DDE3E9</item>
+        <item name="colorOnSurfaceVariant">#545A60</item>
+        <item name="colorSurfaceContainerLowest">#FFFFFF</item>
+        <item name="colorSurfaceContainerLow">#F6F6F9</item>
+        <item name="colorSurfaceContainer">#F0F0F3</item>
+        <item name="colorSurfaceContainerHigh">#EAEBED</item>
+        <item name="colorSurfaceContainerHighest">#E2E2E5</item>
+        <item name="colorOutline">#7E858A</item>
+        <item name="colorOutlineVariant">#D7DDE4</item>
+    </style>
+
+    <!-- Default launcher theme alias -->
+    <style name="Theme.ShiroBot" parent="Theme.ShiroBot.Paper" />
 
     <!-- M3 Expressive Segmented List Card base (zero stroke, clean tonal fill, 2dp vertical separation) -->
     <style name="Widget.ShiroBot.SegmentedCard" parent="Widget.Material3.CardView.Filled">

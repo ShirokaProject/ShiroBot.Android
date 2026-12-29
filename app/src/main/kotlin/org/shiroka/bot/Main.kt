@@ -21,6 +21,7 @@ import android.view.ContextThemeWrapper
 import android.view.Gravity
 import android.view.View
 import android.view.ViewGroup
+import android.webkit.JavascriptInterface
 import android.webkit.ValueCallback
 import android.webkit.WebChromeClient
 import android.webkit.WebResourceRequest
@@ -33,6 +34,7 @@ import android.widget.TextView
 import android.widget.Toast
 import androidx.activity.enableEdgeToEdge
 import androidx.appcompat.app.AppCompatActivity
+import androidx.appcompat.app.AppCompatDelegate
 import androidx.core.content.ContextCompat
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowInsetsCompat
@@ -53,6 +55,8 @@ class Main : AppCompatActivity() {
         const val REQ_FILE_CHOOSER = 1002
         const val REQ_FM_UPLOAD = 1003
         const val REQ_FM_EXPORT = 1004
+        const val STATE_TAB = "state_tab"
+        const val STATE_DASHBOARD_HIDDEN = "state_dashboard_hidden"
     }
 
     private lateinit var binding: ActivityMainBinding
@@ -66,6 +70,8 @@ class Main : AppCompatActivity() {
     private var webContentReady = false
     private var dashboardHidden = false
     private var webProbeToken = 0
+    private var appliedThemeColor = "paper"
+    private var appliedThemeMode = "auto"
     private var lastStateKey = ""
     private var lastRenderedLogVersion = -1L
     private var logUserPausedScroll = false
@@ -119,9 +125,7 @@ class Main : AppCompatActivity() {
                 updateKeepAliveSummaryViews()
             }
 
-            if (currentTab == Tab.HOME && !fileManagerOpen && (dashboardHidden || !webContentReady)) {
-                updateLandingRuntimeMeta()
-            } else if (currentTab == Tab.LOGS && !fileManagerOpen) {
+            if (currentTab == Tab.LOGS && !fileManagerOpen) {
                 syncLogView(forceScroll = false)
             } else if (currentTab == Tab.SETTINGS && !fileManagerOpen) {
                 updateRuntimeInfoText()
@@ -133,10 +137,18 @@ class Main : AppCompatActivity() {
 
     @SuppressLint("SetJavaScriptEnabled")
     override fun onCreate(savedInstanceState: Bundle?) {
+        appliedThemeColor = Prefs.themeColor(this)
+        appliedThemeMode = Prefs.themeMode(this)
+        setTheme(if (appliedThemeColor == "chrome") R.style.Theme_ShiroBot_Chrome else R.style.Theme_ShiroBot_Paper)
         enableEdgeToEdge()
         super.onCreate(savedInstanceState)
         binding = ActivityMainBinding.inflate(layoutInflater)
         setContentView(binding.root)
+
+        if (savedInstanceState != null) {
+            currentTab = Tab.entries.getOrElse(savedInstanceState.getInt(STATE_TAB, 0)) { Tab.HOME }
+            dashboardHidden = savedInstanceState.getBoolean(STATE_DASHBOARD_HIDDEN, false)
+        }
 
         // Apply system bar + IME insets cleanly on root and consume them so WebView never double-pads safe-area-inset-top
         ViewCompat.setOnApplyWindowInsetsListener(binding.rootLayout) { v, insets ->
@@ -152,7 +164,7 @@ class Main : AppCompatActivity() {
         setupFileManager()
         setupFloatingDock()
 
-        switchTab(Tab.HOME)
+        switchTab(currentTab)
         refreshSettingsUi()
         refreshStorageAsync()
         handler.post(refreshTask)
@@ -162,13 +174,55 @@ class Main : AppCompatActivity() {
         }
     }
 
+    override fun onSaveInstanceState(outState: Bundle) {
+        super.onSaveInstanceState(outState)
+        outState.putInt(STATE_TAB, currentTab.ordinal)
+        outState.putBoolean(STATE_DASHBOARD_HIDDEN, dashboardHidden)
+    }
+
+    private inner class ThemeBridge {
+        @JavascriptInterface
+        fun onThemeChanged(rawColor: String?, rawMode: String?) {
+            val nextColor = if (rawColor == "chrome") "chrome" else "paper"
+            val nextMode = when (rawMode) {
+                "light", "dark" -> rawMode
+                else -> "auto"
+            }
+            runOnUiThread {
+                if (isDestroyed) return@runOnUiThread
+                val colorChanged = nextColor != appliedThemeColor
+                val modeChanged = nextMode != appliedThemeMode
+                if (!colorChanged && !modeChanged) return@runOnUiThread
+
+                Prefs.setThemeColor(this@Main, nextColor)
+                Prefs.setThemeMode(this@Main, nextMode)
+                appliedThemeColor = nextColor
+                appliedThemeMode = nextMode
+
+                if (modeChanged) {
+                    val nightMode = when (nextMode) {
+                        "light" -> AppCompatDelegate.MODE_NIGHT_NO
+                        "dark" -> AppCompatDelegate.MODE_NIGHT_YES
+                        else -> AppCompatDelegate.MODE_NIGHT_FOLLOW_SYSTEM
+                    }
+                    AppCompatDelegate.setDefaultNightMode(nightMode)
+                }
+                if (colorChanged) {
+                    recreate()
+                }
+            }
+        }
+    }
+
     @SuppressLint("SetJavaScriptEnabled")
     private fun setupWebView() {
         binding.webView.apply {
+            overScrollMode = View.OVER_SCROLL_NEVER
             settings.javaScriptEnabled = true
             settings.domStorageEnabled = true
             settings.allowFileAccess = false
             settings.userAgentString = "${settings.userAgentString} ShiroBotAndroid/1"
+            addJavascriptInterface(ThemeBridge(), "ShiroThemeBridge")
             webViewClient = object : WebViewClient() {
                 override fun shouldOverrideUrlLoading(view: WebView, req: WebResourceRequest): Boolean {
                     return req.url.host != "127.0.0.1"
@@ -257,9 +311,6 @@ class Main : AppCompatActivity() {
         binding.btnLandingStop.setOnClickListener {
             if (Bot.active) Bot.stopBot()
         }
-        binding.btnLandingOpenLogs.setOnClickListener { switchTab(Tab.LOGS) }
-        binding.btnLandingOpenSettings.setOnClickListener { switchTab(Tab.SETTINGS) }
-        binding.chipKeepAliveSummaryCard.setOnClickListener { switchTab(Tab.SETTINGS) }
     }
 
     private fun setupFloatingDock() {
@@ -626,24 +677,17 @@ class Main : AppCompatActivity() {
         }
 
         binding.landingDetail.text = when {
-            stateText.startsWith("退出") || stateText.contains("异常") -> "$stateText · 点击悬浮球查看日志"
-            loadingFrontend -> "正在加载 Dashboard 前端…"
-            ready && dashboardHidden -> "服务运行中 · Dashboard 已收起"
+            stateText.startsWith("退出") || stateText.contains("异常") -> stateText
+            loadingFrontend -> "正在加载 Dashboard…"
+            ready && dashboardHidden -> "服务运行中"
             active -> stateText
             else -> "服务未启动"
         }
 
-        binding.landingLoadingGroup.visibility = if (busy) View.VISIBLE else View.GONE
-        binding.tvLoadingStage.text = when {
-            stopping -> "正在安全停止服务…"
-            loadingFrontend -> "宿主已就绪，正在渲染前端页面…"
-            else -> stateText
-        }
+        binding.landingLoading.visibility = if (busy) View.VISIBLE else View.GONE
 
         val showRunningControls = ready && webContentReady && dashboardHidden
-        binding.landingRunningCard.visibility = if (showRunningControls) View.VISIBLE else View.GONE
-        binding.landingRunningActions.visibility = if (showRunningControls) View.VISIBLE else View.GONE
-        if (showRunningControls) updateLandingRuntimeMeta()
+        binding.btnLandingStop.visibility = if (showRunningControls) View.VISIBLE else View.GONE
 
         val errBg = MaterialColors.getColor(binding.root, com.google.android.material.R.attr.colorErrorContainer)
         val errFg = MaterialColors.getColor(binding.root, com.google.android.material.R.attr.colorOnErrorContainer)
@@ -679,7 +723,7 @@ class Main : AppCompatActivity() {
                     isEnabled = true
                 }
                 else -> {
-                    text = "启动本地服务"
+                    text = "启动服务"
                     setIconResource(R.drawable.ic_play_24)
                     backgroundTintList = ColorStateList.valueOf(priBg)
                     setTextColor(priFg)
@@ -709,14 +753,6 @@ class Main : AppCompatActivity() {
             btn.iconTint = ColorStateList.valueOf(fg)
             btn.isEnabled = !stopping
         }
-    }
-
-    private fun updateLandingRuntimeMeta() {
-        if (!Bot.active) return
-        val uptime = if (Bot.startedAt > 0L) KeepAlive.formatDuration(System.currentTimeMillis() - Bot.startedAt) else "0s"
-        val port = if (Bot.url.isNotEmpty()) Uri.parse(Bot.url).port.toString() else "-"
-        val pid = if (Bot.childPid > 0) Bot.childPid.toString() else "-"
-        binding.tvLandingRuntimeMeta.text = "PID $pid  ·  端口 $port  ·  已运行 $uptime"
     }
 
     private fun syncHomeVisibility(animateWebReveal: Boolean) {
@@ -1007,12 +1043,6 @@ class Main : AppCompatActivity() {
         if (Prefs.rootKeepAlive(this) && KeepAlive.rootGranted) activeMethods.add("Root")
         if (Prefs.wakeLockKeepAlive(this)) activeMethods.add("唤醒锁")
         if (KeepAlive.isIgnoringBatteryOptimizations(this)) activeMethods.add("电池白名单")
-
-        binding.chipKeepAliveSummary.text = if (activeMethods.isEmpty()) {
-            "保活未配置 · 点击前往设置"
-        } else {
-            "保活策略：${activeMethods.joinToString(" · ")}"
-        }
 
         val s = binding.settingsInclude
         val active = Bot.active

@@ -1,0 +1,66 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Dark: ShiroBot Paper (warm ink dark, synced with Dashboard) -->
+    <style name="Theme.ShiroBot.Paper" parent="Theme.Material3Expressive.DayNight.NoActionBar">
+        <item name="colorPrimary">#E3E2DF</item>
+        <item name="colorOnPrimary">#1F201E</item>
+        <item name="colorPrimaryContainer">#3B3C3A</item>
+        <item name="colorOnPrimaryContainer">#E3E2DF</item>
+        <item name="colorSecondary">#C8C6C0</item>
+        <item name="colorOnSecondary">#30312C</item>
+        <item name="colorSecondaryContainer">#393935</item>
+        <item name="colorOnSecondaryContainer">#E4E2DB</item>
+        <item name="colorTertiary">#9FCAFF</item>
+        <item name="colorOnTertiary">#003258</item>
+        <item name="colorTertiaryContainer">#3B434E</item>
+        <item name="colorOnTertiaryContainer">#D1E4FF</item>
+        <item name="colorError">#FFB4AB</item>
+        <item name="colorOnError">#690005</item>
+        <item name="colorErrorContainer">#93000A</item>
+        <item name="colorOnErrorContainer">#FFDAD6</item>
+        <item name="android:colorBackground">#191716</item>
+        <item name="colorSurface">#191716</item>
+        <item name="colorOnSurface">#ECE7E5</item>
+        <item name="colorSurfaceVariant">#42423D</item>
+        <item name="colorOnSurfaceVariant">#C2C1BA</item>
+        <item name="colorSurfaceContainerLowest">#121110</item>
+        <item name="colorSurfaceContainerLow">#1D1B1A</item>
+        <item name="colorSurfaceContainer">#232120</item>
+        <item name="colorSurfaceContainerHigh">#2B2A29</item>
+        <item name="colorSurfaceContainerHighest">#363433</item>
+        <item name="colorOutline">#8C8C85</item>
+        <item name="colorOutlineVariant">#3E3E39</item>
+    </style>
+
+    <!-- Dark: ShiroBot Chrome Blue (synced with Dashboard data-color=chrome) -->
+    <style name="Theme.ShiroBot.Chrome" parent="Theme.Material3Expressive.DayNight.NoActionBar">
+        <item name="colorPrimary">#B2C5FF</item>
+        <item name="colorOnPrimary">#002B72</item>
+        <item name="colorPrimaryContainer">#0040A1</item>
+        <item name="colorOnPrimaryContainer">#DAE2FF</item>
+        <item name="colorSecondary">#C1C7CD</item>
+        <item name="colorOnSecondary">#2B3136</item>
+        <item name="colorSecondaryContainer">#343A3F</item>
+        <item name="colorOnSecondaryContainer">#DDE3E9</item>
+        <item name="colorTertiary">#B2C5FF</item>
+        <item name="colorOnTertiary">#002B72</item>
+        <item name="colorTertiaryContainer">#40424A</item>
+        <item name="colorOnTertiaryContainer">#DAE2FF</item>
+        <item name="colorError">#FFB4AB</item>
+        <item name="colorOnError">#690005</item>
+        <item name="colorErrorContainer">#93000A</item>
+        <item name="colorOnErrorContainer">#FFDAD6</item>
+        <item name="android:colorBackground">#16181A</item>
+        <item name="colorSurface">#16181A</item>
+        <item name="colorOnSurface">#E7E8EA</item>
+        <item name="colorSurfaceVariant">#3D4348</item>
+        <item name="colorOnSurfaceVariant">#BCC2C8</item>
+        <item name="colorSurfaceContainerLowest">#0F1113</item>
+        <item name="colorSurfaceContainerLow">#191C1E</item>
+        <item name="colorSurfaceContainer">#202224</item>
+        <item name="colorSurfaceContainerHigh">#282A2C</item>
+        <item name="colorSurfaceContainerHighest">#333537</item>
+        <item name="colorOutline">#868C92</item>
+        <item name="colorOutlineVariant">#383E43</item>
+    </style>
+</resources>
