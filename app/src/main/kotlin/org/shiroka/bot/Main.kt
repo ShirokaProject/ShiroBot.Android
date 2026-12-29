@@ -7,12 +7,16 @@ import android.content.ClipboardManager
 import android.content.Intent
 import android.content.pm.PackageManager
 import android.content.res.ColorStateList
+import android.graphics.drawable.GradientDrawable
 import android.net.Uri
 import android.os.Build
 import android.os.Bundle
 import android.os.Handler
 import android.os.Looper
 import android.system.Os
+import android.text.SpannableStringBuilder
+import android.text.Spanned
+import android.text.style.ForegroundColorSpan
 import android.view.ContextThemeWrapper
 import android.view.Gravity
 import android.view.View
@@ -22,6 +26,7 @@ import android.webkit.WebChromeClient
 import android.webkit.WebResourceRequest
 import android.webkit.WebView
 import android.webkit.WebViewClient
+import android.widget.ImageView
 import android.widget.LinearLayout
 import android.widget.ScrollView
 import android.widget.TextView
@@ -32,9 +37,10 @@ import androidx.core.content.ContextCompat
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowInsetsCompat
 import com.google.android.material.button.MaterialButton
+import com.google.android.material.card.MaterialCardView
 import com.google.android.material.color.MaterialColors
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
-import com.google.android.material.divider.MaterialDivider
+import com.google.android.material.shape.ShapeAppearanceModel
 import org.shiroka.bot.databinding.ActivityMainBinding
 import java.io.File
 import kotlin.math.roundToInt
@@ -51,11 +57,15 @@ class Main : AppCompatActivity() {
 
     private lateinit var binding: ActivityMainBinding
     private lateinit var fileManager: FileManagerController
+    private lateinit var dock: FloatingDockController
 
     private val handler = Handler(Looper.getMainLooper())
     private var currentTab = Tab.HOME
     private var fileManagerOpen = false
     private var shownUrl = ""
+    private var webContentReady = false
+    private var dashboardHidden = false
+    private var webProbeToken = 0
     private var lastStateKey = ""
     private var lastRenderedLogVersion = -1L
     private var logUserPausedScroll = false
@@ -82,23 +92,36 @@ class Main : AppCompatActivity() {
             val stopping = active && Bot.stopping
             val nextUrl = Bot.url
             val stateText = if (stopping) "正在停止" else Bot.state
-            val stateKey = "$stateText|$active|$nextUrl|${KeepAlive.rootGranted}|${KeepAlive.isOverlayAttached()}"
+            val stateKey = "$stateText|$active|$nextUrl|$webContentReady|$dashboardHidden|${KeepAlive.rootGranted}|${KeepAlive.isOverlayAttached()}"
 
             if (lastStateKey != stateKey) {
                 lastStateKey = stateKey
-                updatePowerButtons(active, stopping, nextUrl, stateText)
 
                 if (shownUrl != nextUrl) {
                     shownUrl = nextUrl
-                    binding.landingView.visibility = if (nextUrl.isEmpty()) View.VISIBLE else View.GONE
-                    binding.webView.visibility = if (nextUrl.isEmpty()) View.GONE else View.VISIBLE
-                    binding.webView.loadUrl(if (nextUrl.isEmpty()) "about:blank" else nextUrl)
+                    webProbeToken++
+                    if (nextUrl.isEmpty()) {
+                        webContentReady = false
+                        dashboardHidden = false
+                        binding.webView.visibility = View.INVISIBLE
+                        binding.webView.alpha = 0f
+                        binding.webView.loadUrl("about:blank")
+                    } else {
+                        webContentReady = false
+                        binding.webView.visibility = View.INVISIBLE
+                        binding.webView.alpha = 0f
+                        binding.webView.loadUrl(nextUrl)
+                    }
                 }
 
+                updatePowerButtons(active, stopping, nextUrl, stateText)
+                syncHomeVisibility(animateWebReveal = false)
                 updateKeepAliveSummaryViews()
             }
 
-            if (currentTab == Tab.LOGS && !fileManagerOpen) {
+            if (currentTab == Tab.HOME && !fileManagerOpen && (dashboardHidden || !webContentReady)) {
+                updateLandingRuntimeMeta()
+            } else if (currentTab == Tab.LOGS && !fileManagerOpen) {
                 syncLogView(forceScroll = false)
             } else if (currentTab == Tab.SETTINGS && !fileManagerOpen) {
                 updateRuntimeInfoText()
@@ -127,7 +150,7 @@ class Main : AppCompatActivity() {
         setupLogView()
         setupSettingsView()
         setupFileManager()
-        setupBottomNav()
+        setupFloatingDock()
 
         switchTab(Tab.HOME)
         refreshSettingsUi()
@@ -155,6 +178,7 @@ class Main : AppCompatActivity() {
                     super.onPageCommitVisible(view, url)
                     if (url != null && url.startsWith("http://127.0.0.1")) {
                         view.evaluateJavascript(MobileCss.injectScript(), null)
+                        startWebPaintProbe()
                     }
                 }
 
@@ -162,6 +186,7 @@ class Main : AppCompatActivity() {
                     super.onPageFinished(view, url)
                     if (url != null && url.startsWith("http://127.0.0.1")) {
                         view.evaluateJavascript(MobileCss.injectScript(), null)
+                        startWebPaintProbe()
                     }
                 }
             }
@@ -186,50 +211,107 @@ class Main : AppCompatActivity() {
         }
     }
 
-    private fun setupLanding() {
-        binding.btnLandingPower.setOnClickListener { toggleBotPower() }
-        binding.chipKeepAliveSummary.setOnClickListener {
-            binding.bottomNav.selectedItemId = R.id.nav_settings
+    private fun startWebPaintProbe() {
+        if (webContentReady || shownUrl.isEmpty()) return
+        val token = ++webProbeToken
+        probeDashboardRendered(token, attempt = 0)
+    }
+
+    private fun probeDashboardRendered(token: Int, attempt: Int) {
+        if (isDestroyed || token != webProbeToken || webContentReady || shownUrl.isEmpty()) return
+        // Safety cap (~3.6s) so we never hang on native loading if DOM structure changes
+        if (attempt >= 30) {
+            markWebContentReady()
+            return
+        }
+        val js = "(function(){var a=document.querySelector('#app');if(!a||!a.children.length)return false;var r=a.getBoundingClientRect();return r.height>80;})();"
+        binding.webView.evaluateJavascript(js) { value ->
+            if (isDestroyed || token != webProbeToken || webContentReady) return@evaluateJavascript
+            if (value == "true") {
+                handler.postDelayed({
+                    if (!isDestroyed && token == webProbeToken) markWebContentReady()
+                }, 90L)
+            } else {
+                handler.postDelayed({ probeDashboardRendered(token, attempt + 1) }, 120L)
+            }
         }
     }
 
-    private fun setupBottomNav() {
-        binding.bottomNav.setOnItemSelectedListener { item ->
-            when (item.itemId) {
-                R.id.nav_home -> switchTab(Tab.HOME)
-                R.id.nav_logs -> switchTab(Tab.LOGS)
-                R.id.nav_settings -> switchTab(Tab.SETTINGS)
-                else -> return@setOnItemSelectedListener false
+    private fun markWebContentReady() {
+        if (webContentReady) return
+        webContentReady = true
+        lastStateKey = ""
+        syncHomeVisibility(animateWebReveal = true)
+    }
+
+    private fun setupLanding() {
+        binding.btnLandingPrimary.setOnClickListener {
+            if (Bot.active && shownUrl.isNotEmpty() && webContentReady && dashboardHidden) {
+                dashboardHidden = false
+                lastStateKey = ""
+                syncHomeVisibility(animateWebReveal = true)
+            } else {
+                toggleBotPower()
             }
-            true
         }
+        binding.btnLandingStop.setOnClickListener {
+            if (Bot.active) Bot.stopBot()
+        }
+        binding.btnLandingOpenLogs.setOnClickListener { switchTab(Tab.LOGS) }
+        binding.btnLandingOpenSettings.setOnClickListener { switchTab(Tab.SETTINGS) }
+        binding.chipKeepAliveSummaryCard.setOnClickListener { switchTab(Tab.SETTINGS) }
+    }
+
+    private fun setupFloatingDock() {
+        dock = FloatingDockController(
+            context = this,
+            binding = binding,
+            onHomeOrDashboardToggle = {
+                if (fileManagerOpen || currentTab != Tab.HOME) {
+                    switchTab(Tab.HOME)
+                } else if (Bot.active && shownUrl.isNotEmpty() && webContentReady) {
+                    // Toggle between immersive Dashboard and Native Foreground Running Home
+                    dashboardHidden = !dashboardHidden
+                    lastStateKey = ""
+                    syncHomeVisibility(animateWebReveal = !dashboardHidden)
+                    if (dashboardHidden) {
+                        toast("已收起 Dashboard，服务仍在运行")
+                    }
+                }
+            },
+            onSelectLogs = { switchTab(Tab.LOGS) },
+            onSelectSettings = { switchTab(Tab.SETTINGS) },
+            onSelectFiles = { openFileManager() }
+        )
     }
 
     private fun setupLogView() {
         val logs = binding.logsInclude
         logs.btnLogPower.setOnClickListener { toggleBotPower() }
 
-        logs.chipAutoScroll.isChecked = Prefs.logAutoScroll(this)
-        logs.chipAutoScroll.setOnCheckedChangeListener { _, checked ->
+        logs.btnAutoScroll.isChecked = Prefs.logAutoScroll(this)
+        updateAutoScrollButtonStyle(logs.btnAutoScroll, logs.btnAutoScroll.isChecked)
+        logs.btnAutoScroll.addOnCheckedChangeListener { btn, checked ->
             Prefs.setLogAutoScroll(this, checked)
+            updateAutoScrollButtonStyle(btn, checked)
             logUserPausedScroll = false
             if (checked) scrollLogToBottom()
         }
-        logs.chipToBottom.setOnClickListener {
+        logs.btnToBottom.setOnClickListener {
             logUserPausedScroll = false
             scrollLogToBottom()
         }
-        logs.chipCopyLogs.setOnClickListener {
+        logs.btnCopyLogs.setOnClickListener {
             val text = Bot.logs()
             if (text.isEmpty()) toast("暂无日志可复制")
             else copyToClipboard("ShiroBot Logs", text, "已复制 ${Bot.logCount()} 条日志")
         }
-        logs.chipClearLogs.setOnClickListener {
+        logs.btnClearLogs.setOnClickListener {
             Bot.clearLogs()
             syncLogView(forceScroll = false)
             toast("日志已清空")
         }
-        logs.chipCheckMarket.setOnClickListener { runMarketCheck(logs.chipCheckMarket) }
+        logs.btnCheckMarket.setOnClickListener { runMarketCheck(logs.btnCheckMarket) }
 
         logs.logScrollView.setOnScrollChangeListener { v, _, scrollY, _, _ ->
             val child = (v as ScrollView).getChildAt(0) ?: return@setOnScrollChangeListener
@@ -247,9 +329,26 @@ class Main : AppCompatActivity() {
         }
     }
 
+    private fun updateAutoScrollButtonStyle(btn: MaterialButton, checked: Boolean) {
+        val bg = MaterialColors.getColor(
+            btn,
+            if (checked) com.google.android.material.R.attr.colorPrimaryContainer
+            else com.google.android.material.R.attr.colorSurfaceContainerHigh
+        )
+        val fg = MaterialColors.getColor(
+            btn,
+            if (checked) com.google.android.material.R.attr.colorOnPrimaryContainer
+            else com.google.android.material.R.attr.colorOnSurfaceVariant
+        )
+        btn.backgroundTintList = ColorStateList.valueOf(bg)
+        btn.setTextColor(fg)
+        btn.iconTint = ColorStateList.valueOf(fg)
+    }
+
     private fun setupSettingsView() {
         val s = binding.settingsInclude
         s.btnSettingsPower.setOnClickListener { toggleBotPower() }
+        s.btnHeroFileManager.setOnClickListener { openFileManager() }
         s.rowNotify.setOnClickListener { KeepAlive.openNotificationSettings(this) }
 
         s.swNotify.setOnCheckedChangeListener { _, checked ->
@@ -363,26 +462,37 @@ class Main : AppCompatActivity() {
 
     private fun populateCommonTools(container: LinearLayout) {
         container.removeAllViews()
-        data class ToolItem(val title: String, val desc: String, val btnText: String, val danger: Boolean = false, val action: (MaterialButton) -> Unit)
+        data class ToolItem(
+            val title: String,
+            val desc: String,
+            val btnText: String,
+            val iconRes: Int,
+            val danger: Boolean = false,
+            val action: (MaterialButton) -> Unit
+        )
 
         val tools = listOf(
-            ToolItem("文件管理", "浏览、在线编辑、上传、导出与删除配置、插件和日志", "打开") { openFileManager() },
-            ToolItem("重启本地服务", "安全停止当前 CoreCLR 进程并重新启动", "重启") {
+            ToolItem("文件管理", "浏览、在线编辑、上传、导出与删除配置、插件和日志", "打开", R.drawable.ic_folder_24) { openFileManager() },
+            ToolItem("重启本地服务", "安全停止当前 CoreCLR 进程并重新启动", "重启", R.drawable.ic_refresh_24) {
                 Bot.restartBot(this)
                 toast("正在重启服务…")
             },
-            ToolItem("刷新管理面板", "重新加载本地 Dashboard 页面并切换回面板", "刷新") {
+            ToolItem("刷新管理面板", "重新加载本地 Dashboard 页面并切换回面板", "刷新", R.drawable.ic_dashboard_24) {
                 if (Bot.url.isEmpty()) toast("服务尚未就绪")
                 else {
+                    dashboardHidden = false
+                    webContentReady = false
+                    binding.webView.visibility = View.INVISIBLE
+                    binding.webView.alpha = 0f
                     binding.webView.loadUrl(Bot.url)
-                    binding.bottomNav.selectedItemId = R.id.nav_home
+                    switchTab(Tab.HOME)
                 }
             },
-            ToolItem("复制面板地址", "复制含本地访问令牌的 Dashboard 地址到剪贴板", "复制") {
+            ToolItem("复制面板地址", "复制含本地访问令牌的 Dashboard 地址到剪贴板", "复制", R.drawable.ic_copy_24) {
                 if (Bot.url.isEmpty()) toast("服务尚未启动")
                 else copyToClipboard("ShiroBot Dashboard", Bot.url, "已复制面板地址（注意勿泄露令牌）")
             },
-            ToolItem("外部浏览器打开面板", "使用系统默认浏览器访问本地 Dashboard", "打开") {
+            ToolItem("外部浏览器打开面板", "使用系统默认浏览器访问本地 Dashboard", "打开", R.drawable.ic_open_in_new_24) {
                 if (Bot.url.isEmpty()) toast("服务尚未启动")
                 else try {
                     startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(Bot.url)))
@@ -390,48 +500,76 @@ class Main : AppCompatActivity() {
                     toast("无法打开外部浏览器")
                 }
             },
-            ToolItem("检测并刷新插件市场", "通过本地宿主接口验证并刷新在线插件列表", "检测") { btn ->
+            ToolItem("检测并刷新插件市场", "通过本地宿主接口验证并刷新在线插件列表", "检测", R.drawable.ic_refresh_24) { btn ->
                 runMarketCheck(btn)
             },
-            ToolItem("清理 WebView 缓存", "仅清理页面缓存，不会删除 Bot 配置与插件数据", "清理") {
+            ToolItem("清理 WebView 缓存", "仅清理页面缓存，不会删除 Bot 配置与插件数据", "清理", R.drawable.ic_delete_24) {
                 binding.webView.clearCache(true)
                 toast("WebView 缓存已清理")
             },
-            ToolItem("系统应用详情", "前往系统页面配置厂商自启动、后台锁定与通知渠道", "打开") {
+            ToolItem("系统应用详情", "前往系统页面配置厂商自启动、后台锁定与通知渠道", "打开", R.drawable.ic_info_24) {
                 KeepAlive.openAppInfo(this)
             },
-            ToolItem("重新解压运行时", "修复运行时损坏（保留用户目录，下次启动时重新释放）", "重置", danger = true) {
+            ToolItem("重新解压运行时", "修复运行时损坏（保留用户目录，下次启动时重新释放）", "重置", R.drawable.ic_refresh_24, danger = true) {
                 confirmResetRuntime()
             }
         )
 
+        val surfaceHigh = MaterialColors.getColor(container, com.google.android.material.R.attr.colorSurfaceContainerHigh)
+        val onSurface = MaterialColors.getColor(container, com.google.android.material.R.attr.colorOnSurface)
+        val onSurfaceVar = MaterialColors.getColor(container, com.google.android.material.R.attr.colorOnSurfaceVariant)
+        val primary = MaterialColors.getColor(container, androidx.appcompat.R.attr.colorPrimary)
+        val errColor = MaterialColors.getColor(container, androidx.appcompat.R.attr.colorError)
+        val errBg = MaterialColors.getColor(container, com.google.android.material.R.attr.colorErrorContainer)
+        val errFg = MaterialColors.getColor(container, com.google.android.material.R.attr.colorOnErrorContainer)
+        val tonalBg = MaterialColors.getColor(container, com.google.android.material.R.attr.colorSecondaryContainer)
+        val tonalFg = MaterialColors.getColor(container, com.google.android.material.R.attr.colorOnSecondaryContainer)
+        val tonalCtx = ContextThemeWrapper(this, com.google.android.material.R.style.Widget_Material3Expressive_Button_TonalButton)
+
         tools.forEachIndexed { idx, item ->
-            if (idx > 0) {
-                container.addView(MaterialDivider(this).apply {
-                    dividerInsetStart = dp(16)
-                    dividerInsetEnd = dp(16)
-                })
+            val shapeOverlay = when {
+                tools.size == 1 -> com.google.android.material.R.style.ShapeAppearance_Material3_ListItem_Single
+                idx == 0 -> com.google.android.material.R.style.ShapeAppearance_Material3_ListItem_First
+                idx == tools.lastIndex -> com.google.android.material.R.style.ShapeAppearance_Material3_ListItem_Last
+                else -> com.google.android.material.R.style.ShapeAppearance_Material3_ListItem_Middle
             }
+
+            val card = MaterialCardView(this).apply {
+                cardElevation = 0f
+                strokeWidth = 0
+                preventCornerOverlap = false
+                setCardBackgroundColor(surfaceHigh)
+                shapeAppearanceModel = ShapeAppearanceModel.builder(this@Main, 0, shapeOverlay).build()
+                isClickable = true
+                isFocusable = true
+            }
+
             val row = LinearLayout(this).apply {
                 orientation = LinearLayout.HORIZONTAL
                 gravity = Gravity.CENTER_VERTICAL
-                setPadding(dp(16), dp(12), dp(14), dp(12))
+                setPadding(dp(16), dp(14), dp(14), dp(14))
             }
+
+            val icon = ImageView(this).apply {
+                setImageResource(item.iconRes)
+                setColorFilter(if (item.danger) errColor else primary)
+            }
+            row.addView(icon, LinearLayout.LayoutParams(dp(22), dp(22)).apply { marginEnd = dp(14) })
+
             val col = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
             col.addView(TextView(this).apply {
                 text = item.title
                 textSize = 15.5f
-                setTextColor(MaterialColors.getColor(this, com.google.android.material.R.attr.colorOnSurface))
+                setTextColor(if (item.danger) errColor else onSurface)
             })
             col.addView(TextView(this).apply {
                 text = item.desc
                 textSize = 12f
-                setTextColor(MaterialColors.getColor(this, com.google.android.material.R.attr.colorOnSurfaceVariant))
+                setTextColor(onSurfaceVar)
                 setPadding(0, dp(2), dp(10), 0)
             })
             row.addView(col, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
 
-            val tonalCtx = ContextThemeWrapper(this, com.google.android.material.R.style.Widget_Material3_Button_TonalButton)
             val btn = MaterialButton(tonalCtx, null, 0).apply {
                 text = item.btnText
                 insetTop = 0
@@ -439,21 +577,17 @@ class Main : AppCompatActivity() {
                 minWidth = 0
                 minimumWidth = 0
                 setPadding(dp(14), 0, dp(14), 0)
-                if (item.danger) {
-                    val errBg = MaterialColors.getColor(this, com.google.android.material.R.attr.colorErrorContainer)
-                    val errFg = MaterialColors.getColor(this, com.google.android.material.R.attr.colorOnErrorContainer)
-                    backgroundTintList = ColorStateList.valueOf(errBg)
-                    setTextColor(errFg)
-                } else {
-                    val bg = MaterialColors.getColor(this, com.google.android.material.R.attr.colorSecondaryContainer)
-                    val fg = MaterialColors.getColor(this, com.google.android.material.R.attr.colorOnSecondaryContainer)
-                    backgroundTintList = ColorStateList.valueOf(bg)
-                    setTextColor(fg)
-                }
+                backgroundTintList = ColorStateList.valueOf(if (item.danger) errBg else tonalBg)
+                setTextColor(if (item.danger) errFg else tonalFg)
                 setOnClickListener { item.action(this) }
             }
+            card.setOnClickListener { item.action(btn) }
             row.addView(btn, LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, dp(36)))
-            container.addView(row)
+            card.addView(row, ViewGroup.LayoutParams(-1, ViewGroup.LayoutParams.WRAP_CONTENT))
+
+            val lp = LinearLayout.LayoutParams(-1, ViewGroup.LayoutParams.WRAP_CONTENT)
+            if (idx < tools.lastIndex) lp.bottomMargin = dp(2)
+            container.addView(card, lp)
         }
     }
 
@@ -472,39 +606,93 @@ class Main : AppCompatActivity() {
     }
 
     private fun updatePowerButtons(active: Boolean, stopping: Boolean, nextUrl: String, stateText: String) {
-        val badge = binding.bottomNav.getOrCreateBadge(R.id.nav_home)
-        badge.isVisible = active
-        badge.clearNumber()
-        badge.backgroundColor = ContextCompat.getColor(
+        val ready = active && nextUrl.isNotEmpty() && !stopping
+        val loadingFrontend = ready && !webContentReady
+        val busy = active && (nextUrl.isEmpty() || stopping || loadingFrontend)
+
+        dock.updateStatusDot(active = active, ready = ready && webContentReady, stopping = stopping)
+
+        val dotColor = ContextCompat.getColor(
             this,
-            if (active && nextUrl.isNotEmpty() && !stopping) R.color.status_running else R.color.status_busy
+            when {
+                ready && webContentReady -> R.color.status_running
+                active -> R.color.status_busy
+                else -> R.color.status_stopped
+            }
         )
+        binding.landingStatusDot.background = GradientDrawable().apply {
+            shape = GradientDrawable.OVAL
+            setColor(dotColor)
+        }
 
         binding.landingDetail.text = when {
-            stateText.startsWith("退出") || stateText.contains("异常") -> "$stateText · 切换底部「日志」查看详情"
+            stateText.startsWith("退出") || stateText.contains("异常") -> "$stateText · 点击悬浮球查看日志"
+            loadingFrontend -> "正在加载 Dashboard 前端…"
+            ready && dashboardHidden -> "服务运行中 · Dashboard 已收起"
             active -> stateText
-            else -> "启动本地服务，打开管理面板"
+            else -> "服务未启动"
         }
+
+        binding.landingLoadingGroup.visibility = if (busy) View.VISIBLE else View.GONE
+        binding.tvLoadingStage.text = when {
+            stopping -> "正在安全停止服务…"
+            loadingFrontend -> "宿主已就绪，正在渲染前端页面…"
+            else -> stateText
+        }
+
+        val showRunningControls = ready && webContentReady && dashboardHidden
+        binding.landingRunningCard.visibility = if (showRunningControls) View.VISIBLE else View.GONE
+        binding.landingRunningActions.visibility = if (showRunningControls) View.VISIBLE else View.GONE
+        if (showRunningControls) updateLandingRuntimeMeta()
 
         val errBg = MaterialColors.getColor(binding.root, com.google.android.material.R.attr.colorErrorContainer)
         val errFg = MaterialColors.getColor(binding.root, com.google.android.material.R.attr.colorOnErrorContainer)
-        val priBg = MaterialColors.getColor(binding.root, com.google.android.material.R.attr.colorPrimary)
+        val priBg = MaterialColors.getColor(binding.root, androidx.appcompat.R.attr.colorPrimary)
         val priFg = MaterialColors.getColor(binding.root, com.google.android.material.R.attr.colorOnPrimary)
         val tonalBg = MaterialColors.getColor(binding.root, com.google.android.material.R.attr.colorSecondaryContainer)
         val tonalFg = MaterialColors.getColor(binding.root, com.google.android.material.R.attr.colorOnSecondaryContainer)
 
-        binding.btnLandingPower.apply {
-            text = when {
-                stopping -> "正在停止…"
-                active -> "停止服务"
-                else -> "启动本地服务"
+        binding.btnLandingPrimary.apply {
+            when {
+                showRunningControls -> {
+                    text = "打开 Dashboard"
+                    setIconResource(R.drawable.ic_dashboard_24)
+                    backgroundTintList = ColorStateList.valueOf(priBg)
+                    setTextColor(priFg)
+                    iconTint = ColorStateList.valueOf(priFg)
+                    isEnabled = true
+                }
+                stopping -> {
+                    text = "正在停止…"
+                    setIconResource(R.drawable.ic_stop_24)
+                    backgroundTintList = ColorStateList.valueOf(errBg)
+                    setTextColor(errFg)
+                    iconTint = ColorStateList.valueOf(errFg)
+                    isEnabled = false
+                }
+                active -> {
+                    text = "停止服务"
+                    setIconResource(R.drawable.ic_stop_24)
+                    backgroundTintList = ColorStateList.valueOf(errBg)
+                    setTextColor(errFg)
+                    iconTint = ColorStateList.valueOf(errFg)
+                    isEnabled = true
+                }
+                else -> {
+                    text = "启动本地服务"
+                    setIconResource(R.drawable.ic_play_24)
+                    backgroundTintList = ColorStateList.valueOf(priBg)
+                    setTextColor(priFg)
+                    iconTint = ColorStateList.valueOf(priFg)
+                    isEnabled = true
+                }
             }
-            setIconResource(if (active) R.drawable.ic_stop_24 else R.drawable.ic_play_24)
-            backgroundTintList = ColorStateList.valueOf(if (active) errBg else priBg)
-            val fg = if (active) errFg else priFg
-            setTextColor(fg)
-            iconTint = ColorStateList.valueOf(fg)
-            isEnabled = !stopping
+        }
+
+        binding.btnLandingStop.apply {
+            backgroundTintList = ColorStateList.valueOf(errBg)
+            setTextColor(errFg)
+            iconTint = ColorStateList.valueOf(errFg)
         }
 
         listOf(binding.logsInclude.btnLogPower, binding.settingsInclude.btnSettingsPower).forEach { btn ->
@@ -523,6 +711,61 @@ class Main : AppCompatActivity() {
         }
     }
 
+    private fun updateLandingRuntimeMeta() {
+        if (!Bot.active) return
+        val uptime = if (Bot.startedAt > 0L) KeepAlive.formatDuration(System.currentTimeMillis() - Bot.startedAt) else "0s"
+        val port = if (Bot.url.isNotEmpty()) Uri.parse(Bot.url).port.toString() else "-"
+        val pid = if (Bot.childPid > 0) Bot.childPid.toString() else "-"
+        binding.tvLandingRuntimeMeta.text = "PID $pid  ·  端口 $port  ·  已运行 $uptime"
+    }
+
+    private fun syncHomeVisibility(animateWebReveal: Boolean) {
+        val showDashboard = Bot.active && shownUrl.isNotEmpty() && webContentReady && !dashboardHidden
+        if (showDashboard) {
+            binding.webView.visibility = View.VISIBLE
+            if (animateWebReveal && binding.webView.alpha < 0.99f) {
+                binding.webView.animate().alpha(1f).setDuration(220L).start()
+                binding.landingView.animate()
+                    .alpha(0f)
+                    .setDuration(200L)
+                    .withEndAction {
+                        binding.landingView.visibility = View.GONE
+                        binding.landingView.alpha = 1f
+                    }
+                    .start()
+            } else {
+                binding.webView.animate().cancel()
+                binding.landingView.animate().cancel()
+                binding.webView.alpha = 1f
+                binding.landingView.visibility = View.GONE
+                binding.landingView.alpha = 1f
+            }
+        } else {
+            binding.landingView.animate().cancel()
+            binding.landingView.alpha = 1f
+            binding.landingView.visibility = View.VISIBLE
+            if (shownUrl.isEmpty() || !webContentReady) {
+                binding.webView.visibility = View.INVISIBLE
+                binding.webView.alpha = 0f
+            } else {
+                // Keep WebView alive while hidden so reopening Dashboard is instant
+                binding.webView.visibility = View.INVISIBLE
+            }
+        }
+        syncDockDestination()
+    }
+
+    private fun syncDockDestination() {
+        val dest = when {
+            fileManagerOpen -> FloatingDockController.Dest.FILES
+            currentTab == Tab.LOGS -> FloatingDockController.Dest.LOGS
+            currentTab == Tab.SETTINGS -> FloatingDockController.Dest.SETTINGS
+            Bot.active && shownUrl.isNotEmpty() && webContentReady && !dashboardHidden -> FloatingDockController.Dest.DASHBOARD
+            else -> FloatingDockController.Dest.HOME_NATIVE
+        }
+        dock.updateDestination(dest)
+    }
+
     private fun switchTab(tab: Tab) {
         currentTab = tab
         if (fileManagerOpen) {
@@ -538,7 +781,10 @@ class Main : AppCompatActivity() {
         } else if (tab == Tab.SETTINGS) {
             refreshSettingsUi()
             refreshStorageAsync()
+        } else {
+            syncHomeVisibility(animateWebReveal = false)
         }
+        syncDockDestination()
     }
 
     private fun openFileManager() {
@@ -548,13 +794,17 @@ class Main : AppCompatActivity() {
         binding.settingsInclude.settingsRoot.visibility = View.GONE
         binding.fileManagerInclude.fileManagerRoot.visibility = View.VISIBLE
         fileManager.open()
+        syncDockDestination()
     }
 
     private fun closeFileManager() {
         fileManagerOpen = false
         binding.fileManagerInclude.fileManagerRoot.visibility = View.GONE
-        binding.settingsInclude.settingsRoot.visibility = View.VISIBLE
-        refreshStorageAsync()
+        binding.homeContainer.visibility = if (currentTab == Tab.HOME) View.VISIBLE else View.GONE
+        binding.logsInclude.logRoot.visibility = if (currentTab == Tab.LOGS) View.VISIBLE else View.GONE
+        binding.settingsInclude.settingsRoot.visibility = if (currentTab == Tab.SETTINGS) View.VISIBLE else View.GONE
+        if (currentTab == Tab.SETTINGS) refreshStorageAsync()
+        syncDockDestination()
     }
 
     private fun launchFileManagerUpload() {
@@ -599,12 +849,43 @@ class Main : AppCompatActivity() {
         if (!forceScroll && version == lastRenderedLogVersion) return
         lastRenderedLogVersion = version
         val count = Bot.logCount()
-        binding.logsInclude.logCountChip.text = "$count 条"
-        binding.logsInclude.logTextView.text = if (count == 0) "暂无运行记录" else Bot.logs()
+        binding.logsInclude.logCountBadge.text = "$count 条"
+        binding.logsInclude.logTextView.text = if (count == 0) "暂无运行记录" else formatColoredLogs(Bot.logs())
         if (forceScroll || (Prefs.logAutoScroll(this) && !logUserPausedScroll)) {
             if (forceScroll) logUserPausedScroll = false
             scrollLogToBottom()
         }
+    }
+
+    private fun formatColoredLogs(raw: String): CharSequence {
+        val dimColor = ContextCompat.getColor(this, R.color.terminal_dim)
+        val okColor = ContextCompat.getColor(this, R.color.terminal_ok)
+        val warnColor = ContextCompat.getColor(this, R.color.terminal_warn)
+        val errColor = ContextCompat.getColor(this, R.color.terminal_err)
+        val sb = SpannableStringBuilder(raw)
+        var lineStart = 0
+        val len = raw.length
+        while (lineStart < len) {
+            val nl = raw.indexOf('\n', lineStart)
+            val lineEnd = if (nl == -1) len else nl
+            val lineLen = lineEnd - lineStart
+            if (lineLen >= 8 && raw[lineStart + 2] == ':' && raw[lineStart + 5] == ':') {
+                sb.setSpan(ForegroundColorSpan(dimColor), lineStart, lineStart + 8, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
+            }
+            val bodyStart = (lineStart + 10).coerceAtMost(lineEnd)
+            val line = raw.substring(lineStart, lineEnd)
+            val accent = when {
+                line.contains("失败") || line.contains("异常") || line.contains("错误") || line.contains("退出 (") -> errColor
+                line.contains("就绪") || line.contains("成功") || line.contains("已启用") -> okColor
+                line.contains("正在") || line.contains("停止") -> warnColor
+                else -> 0
+            }
+            if (accent != 0 && bodyStart < lineEnd) {
+                sb.setSpan(ForegroundColorSpan(accent), bodyStart, lineEnd, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
+            }
+            lineStart = if (nl == -1) len else nl + 1
+        }
+        return sb
     }
 
     private fun runMarketCheck(triggerView: TextView? = null) {
@@ -727,11 +1008,63 @@ class Main : AppCompatActivity() {
         if (Prefs.wakeLockKeepAlive(this)) activeMethods.add("唤醒锁")
         if (KeepAlive.isIgnoringBatteryOptimizations(this)) activeMethods.add("电池白名单")
 
-        binding.settingsInclude.settingsSummaryChip.text = "已就绪 ${activeMethods.size} 项"
         binding.chipKeepAliveSummary.text = if (activeMethods.isEmpty()) {
             "保活未配置 · 点击前往设置"
         } else {
             "保活策略：${activeMethods.joinToString(" · ")}"
+        }
+
+        val s = binding.settingsInclude
+        val active = Bot.active
+        val stopping = active && Bot.stopping
+        val ready = active && !stopping && Bot.url.isNotEmpty()
+        val busy = active && (stopping || Bot.url.isEmpty())
+
+        val cardBg = MaterialColors.getColor(
+            s.heroStatusCard,
+            when {
+                ready -> com.google.android.material.R.attr.colorPrimaryContainer
+                busy -> com.google.android.material.R.attr.colorTertiaryContainer
+                else -> com.google.android.material.R.attr.colorSurfaceContainerHigh
+            }
+        )
+        val cardFg = MaterialColors.getColor(
+            s.heroStatusCard,
+            when {
+                ready -> com.google.android.material.R.attr.colorOnPrimaryContainer
+                busy -> com.google.android.material.R.attr.colorOnTertiaryContainer
+                else -> com.google.android.material.R.attr.colorOnSurface
+            }
+        )
+        val iconCircleBg = MaterialColors.getColor(
+            s.heroStatusCard,
+            if (ready) androidx.appcompat.R.attr.colorPrimary
+            else com.google.android.material.R.attr.colorSurfaceContainerHighest
+        )
+        val iconTint = MaterialColors.getColor(
+            s.heroStatusCard,
+            if (ready) com.google.android.material.R.attr.colorOnPrimary
+            else com.google.android.material.R.attr.colorOnSurfaceVariant
+        )
+
+        s.heroStatusCard.setCardBackgroundColor(cardBg)
+        s.tvHeroTitle.setTextColor(cardFg)
+        s.tvHeroSubtitle.setTextColor(cardFg)
+        s.heroIconContainer.setCardBackgroundColor(iconCircleBg)
+        s.heroStatusIcon.setColorFilter(iconTint)
+        s.heroIconContainer.visibility = if (busy) View.GONE else View.VISIBLE
+        s.heroLoading.visibility = if (busy) View.VISIBLE else View.GONE
+        s.heroStatusIcon.setImageResource(if (ready) R.drawable.ic_check_16 else R.drawable.ic_shield_24)
+
+        val portText = if (Bot.url.isNotEmpty()) Uri.parse(Bot.url).port.toString() else ""
+        s.tvHeroTitle.text = when {
+            ready -> "服务运行中"
+            busy -> if (stopping) "正在停止服务…" else Bot.state
+            else -> "服务未运行"
+        }
+        s.tvHeroSubtitle.text = when {
+            ready -> "PID ${Bot.childPid} · 端口 $portText · 已就绪 ${activeMethods.size} 项保活"
+            else -> "已就绪 ${activeMethods.size} 项保活策略${if (activeMethods.isNotEmpty()) " (${activeMethods.joinToString(" / ")})" else ""}"
         }
     }
 
@@ -816,19 +1149,20 @@ class Main : AppCompatActivity() {
     @Deprecated("Deprecated in Java")
     override fun onBackPressed() {
         when {
+            dock.isExpanded() -> dock.collapse()
             fileManagerOpen -> {
                 if (!fileManager.handleBack()) closeFileManager()
             }
-            currentTab != Tab.HOME -> {
-                binding.bottomNav.selectedItemId = R.id.nav_home
-            }
-            shownUrl.isNotEmpty() && binding.webView.canGoBack() -> binding.webView.goBack()
+            currentTab != Tab.HOME -> switchTab(Tab.HOME)
+            shownUrl.isNotEmpty() && !dashboardHidden && binding.webView.canGoBack() -> binding.webView.goBack()
             else -> @Suppress("DEPRECATION") super.onBackPressed()
         }
     }
 
     override fun onDestroy() {
+        webProbeToken++
         handler.removeCallbacks(refreshTask)
+        dock.release()
         fileChooserCallback?.onReceiveValue(null)
         fileChooserCallback = null
         binding.webView.destroy()

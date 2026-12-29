@@ -180,27 +180,6 @@ internal object MobileCss {
           .md3-content-area {
             padding: 10px 12px 16px !important;
           }
-          .md3-bottom-bar {
-            inset: auto 0 0 !important;
-            height: 56px !important;
-            padding: 0 2px !important;
-            border-radius: 0 !important;
-            border-width: 1px 0 0 !important;
-            background: var(--md-sys-color-surface-container) !important;
-            box-shadow: none !important;
-          }
-          .md3-bottom-bar .bottom-item {
-            min-height: 50px !important;
-            gap: 1px !important;
-            font-size: 10.5px !important;
-          }
-          .md3-bottom-bar .bottom-indicator {
-            height: 28px !important;
-            font-size: 20px !important;
-          }
-          .md3-main-area {
-            padding-bottom: 56px !important;
-          }
           .logs-page {
             gap: 8px !important;
             min-height: 0 !important;

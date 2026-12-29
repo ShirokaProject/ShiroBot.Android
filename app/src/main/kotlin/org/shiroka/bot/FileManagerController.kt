@@ -8,7 +8,7 @@ import android.net.Uri
 import android.provider.OpenableColumns
 import android.text.Editable
 import android.text.TextWatcher
-import android.util.TypedValue
+import android.view.ContextThemeWrapper
 import android.view.Gravity
 import android.view.View
 import android.view.ViewGroup
@@ -21,7 +21,7 @@ import com.google.android.material.button.MaterialButton
 import com.google.android.material.card.MaterialCardView
 import com.google.android.material.color.MaterialColors
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
-import com.google.android.material.divider.MaterialDivider
+import com.google.android.material.shape.ShapeAppearanceModel
 import com.google.android.material.textfield.TextInputEditText
 import com.google.android.material.textfield.TextInputLayout
 import org.shiroka.bot.databinding.ViewFileManagerBinding
@@ -62,15 +62,15 @@ internal class FileManagerController(
         binding.fmToolbar.setNavigationOnClickListener {
             if (!navigateUp()) onClose()
         }
-        binding.chipFmUp.setOnClickListener { navigateUp() }
-        binding.chipFmUpload.setOnClickListener { onRequestUpload() }
-        binding.chipFmCreate.setOnClickListener { showCreateDialog() }
-        binding.chipFmRefresh.setOnClickListener { reload() }
-        binding.chipFmApp.setOnClickListener { jumpTo(appRoot) }
-        binding.chipFmPlugins.setOnClickListener { jumpTo(File(appRoot, "plugins")) }
-        binding.chipFmAdapters.setOnClickListener { jumpTo(File(appRoot, "adapters")) }
-        binding.chipFmLogs.setOnClickListener { jumpTo(File(appRoot, "logs")) }
-        binding.chipFmV1.setOnClickListener { jumpTo(sandboxRoot) }
+        binding.btnFmUp.setOnClickListener { navigateUp() }
+        binding.btnFmUpload.setOnClickListener { onRequestUpload() }
+        binding.btnFmCreate.setOnClickListener { showCreateDialog() }
+        binding.btnFmRefresh.setOnClickListener { reload() }
+        binding.btnFmApp.setOnClickListener { jumpTo(appRoot) }
+        binding.btnFmPlugins.setOnClickListener { jumpTo(File(appRoot, "plugins")) }
+        binding.btnFmAdapters.setOnClickListener { jumpTo(File(appRoot, "adapters")) }
+        binding.btnFmLogs.setOnClickListener { jumpTo(File(appRoot, "logs")) }
+        binding.btnFmV1.setOnClickListener { jumpTo(sandboxRoot) }
 
         binding.btnEditorClose.setOnClickListener { closeEditorWithGuard() }
         binding.btnEditorCopy.setOnClickListener {
@@ -149,75 +149,81 @@ internal class FileManagerController(
         binding.fmListContainer.removeAllViews()
 
         if (entries.isEmpty()) {
+            val emptyCard = MaterialCardView(activity).apply {
+                cardElevation = 0f
+                strokeWidth = 0
+                setCardBackgroundColor(MaterialColors.getColor(this, com.google.android.material.R.attr.colorSurfaceContainerHigh))
+                shapeAppearanceModel = ShapeAppearanceModel.builder(
+                    activity, 0, com.google.android.material.R.style.ShapeAppearance_Material3_ListItem_Single
+                ).build()
+            }
             val empty = TextView(activity).apply {
-                text = "当前目录为空\n可点击上方「上传文件」或「+ 新建」"
+                text = "当前目录为空\n可点击上方「上传」或「新建」"
                 textSize = 14f
                 setTextColor(MaterialColors.getColor(this, com.google.android.material.R.attr.colorOnSurfaceVariant))
                 gravity = Gravity.CENTER
-                setPadding(dp(20), dp(48), dp(20), dp(48))
+                setPadding(dp(20), dp(42), dp(20), dp(42))
             }
-            binding.fmListContainer.addView(empty, LinearLayout.LayoutParams(-1, ViewGroup.LayoutParams.WRAP_CONTENT))
+            emptyCard.addView(empty, ViewGroup.LayoutParams(-1, ViewGroup.LayoutParams.WRAP_CONTENT))
+            binding.fmListContainer.addView(emptyCard, LinearLayout.LayoutParams(-1, ViewGroup.LayoutParams.WRAP_CONTENT))
             return
         }
 
-        val card = MaterialCardView(activity).apply {
-            radius = dp(20).toFloat()
-            cardElevation = 0f
-            strokeWidth = dp(1).coerceAtLeast(1)
-            strokeColor = MaterialColors.getColor(this, com.google.android.material.R.attr.colorOutlineVariant)
-            setCardBackgroundColor(MaterialColors.getColor(this, com.google.android.material.R.attr.colorSurfaceContainerLow))
-        }
-        val list = LinearLayout(activity).apply { orientation = LinearLayout.VERTICAL }
-        card.addView(list, ViewGroup.LayoutParams(-1, ViewGroup.LayoutParams.WRAP_CONTENT))
+        val surfaceHigh = MaterialColors.getColor(binding.fmListContainer, com.google.android.material.R.attr.colorSurfaceContainerHigh)
+        val iconBtnCtx = ContextThemeWrapper(activity, com.google.android.material.R.style.Widget_Material3Expressive_Button_IconButton_Standard)
 
         entries.forEachIndexed { index, file ->
-            if (index > 0) {
-                val divider = MaterialDivider(activity).apply {
-                    dividerInsetStart = dp(16)
-                    dividerInsetEnd = dp(16)
-                }
-                list.addView(divider)
+            val shapeOverlay = when {
+                entries.size == 1 -> com.google.android.material.R.style.ShapeAppearance_Material3_ListItem_Single
+                index == 0 -> com.google.android.material.R.style.ShapeAppearance_Material3_ListItem_First
+                index == entries.lastIndex -> com.google.android.material.R.style.ShapeAppearance_Material3_ListItem_Last
+                else -> com.google.android.material.R.style.ShapeAppearance_Material3_ListItem_Middle
             }
-            list.addView(buildFileRow(file))
+            val card = MaterialCardView(activity).apply {
+                cardElevation = 0f
+                strokeWidth = 0
+                preventCornerOverlap = false
+                setCardBackgroundColor(surfaceHigh)
+                shapeAppearanceModel = ShapeAppearanceModel.builder(activity, 0, shapeOverlay).build()
+                isClickable = true
+                isFocusable = true
+                setOnClickListener {
+                    if (file.isDirectory) {
+                        currentDir = file
+                        reload()
+                    } else {
+                        openFileSmart(file)
+                    }
+                }
+                setOnLongClickListener {
+                    showItemMenu(file)
+                    true
+                }
+            }
+            card.addView(buildFileRow(file, iconBtnCtx), ViewGroup.LayoutParams(-1, ViewGroup.LayoutParams.WRAP_CONTENT))
+            val lp = LinearLayout.LayoutParams(-1, ViewGroup.LayoutParams.WRAP_CONTENT)
+            if (index < entries.lastIndex) lp.bottomMargin = dp(2)
+            binding.fmListContainer.addView(card, lp)
         }
 
-        binding.fmListContainer.addView(card, LinearLayout.LayoutParams(-1, ViewGroup.LayoutParams.WRAP_CONTENT))
         binding.fmListScroll.post { binding.fmListScroll.scrollTo(0, 0) }
     }
 
-    private fun buildFileRow(file: File): LinearLayout {
-        val selectableBg = TypedValue()
-        activity.theme.resolveAttribute(android.R.attr.selectableItemBackground, selectableBg, true)
-
+    private fun buildFileRow(file: File, iconBtnCtx: ContextThemeWrapper): LinearLayout {
         val row = LinearLayout(activity).apply {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER_VERTICAL
-            setPadding(dp(14), dp(10), dp(6), dp(10))
-            setBackgroundResource(selectableBg.resourceId)
-            isClickable = true
-            isFocusable = true
-            setOnClickListener {
-                if (file.isDirectory) {
-                    currentDir = file
-                    reload()
-                } else {
-                    openFileSmart(file)
-                }
-            }
-            setOnLongClickListener {
-                showItemMenu(file)
-                true
-            }
+            setPadding(dp(14), dp(12), dp(8), dp(12))
         }
 
         val iconBg = MaterialCardView(activity).apply {
-            radius = dp(12).toFloat()
+            radius = dp(14).toFloat()
             cardElevation = 0f
             strokeWidth = 0
             setCardBackgroundColor(
                 MaterialColors.getColor(
                     this,
-                    if (file.isDirectory) com.google.android.material.R.attr.colorSecondaryContainer
+                    if (file.isDirectory) com.google.android.material.R.attr.colorPrimaryContainer
                     else com.google.android.material.R.attr.colorSurfaceContainerHighest
                 )
             )
@@ -227,19 +233,19 @@ internal class FileManagerController(
             setColorFilter(
                 MaterialColors.getColor(
                     this,
-                    if (file.isDirectory) com.google.android.material.R.attr.colorOnSecondaryContainer
+                    if (file.isDirectory) com.google.android.material.R.attr.colorOnPrimaryContainer
                     else com.google.android.material.R.attr.colorOnSurfaceVariant
                 )
             )
-            setPadding(dp(8), dp(8), dp(8), dp(8))
+            setPadding(dp(9), dp(9), dp(9), dp(9))
         }
         iconBg.addView(iconView, ViewGroup.LayoutParams(-1, -1))
-        row.addView(iconBg, LinearLayout.LayoutParams(dp(40), dp(40)).apply { rightMargin = dp(12) })
+        row.addView(iconBg, LinearLayout.LayoutParams(dp(42), dp(42)).apply { marginEnd = dp(12) })
 
         val infoCol = LinearLayout(activity).apply { orientation = LinearLayout.VERTICAL }
         val nameView = TextView(activity).apply {
             text = file.name
-            textSize = 15f
+            textSize = 15.5f
             setTextColor(MaterialColors.getColor(this, com.google.android.material.R.attr.colorOnSurface))
             setSingleLine(true)
         }
@@ -259,7 +265,7 @@ internal class FileManagerController(
         infoCol.addView(metaView)
         row.addView(infoCol, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
 
-        val moreBtn = MaterialButton(activity, null, com.google.android.material.R.attr.materialIconButtonStyle).apply {
+        val moreBtn = MaterialButton(iconBtnCtx, null, 0).apply {
             setIconResource(R.drawable.ic_more_vert_24)
             contentDescription = "更多操作"
             setOnClickListener { showItemMenu(file) }

@@ -15,97 +15,165 @@
 
         <com.google.android.material.appbar.MaterialToolbar
             android:id="@+id/fmToolbar"
+            style="@style/Widget.Material3Expressive.Toolbar"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             app:navigationIcon="@drawable/ic_arrow_back_24"
             app:subtitle="/v1/app"
             app:subtitleTextAppearance="?attr/textAppearanceBodySmall"
-            app:title="文件管理" />
+            app:title="文件管理"
+            app:titleTextAppearance="?attr/textAppearanceTitleLargeEmphasized" />
 
+        <!-- Primary Action Button Group -->
         <HorizontalScrollView
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:clipToPadding="false"
-            android:paddingStart="14dp"
-            android:paddingEnd="14dp"
+            android:paddingStart="16dp"
+            android:paddingEnd="16dp"
             android:paddingBottom="8dp"
             android:scrollbars="none">
 
-            <com.google.android.material.chip.ChipGroup
+            <com.google.android.material.button.MaterialButtonGroup
+                style="@style/Widget.Material3.MaterialButtonGroup"
                 android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                app:chipSpacingHorizontal="8dp"
-                app:singleLine="true">
+                android:layout_height="wrap_content">
 
-                <com.google.android.material.chip.Chip
-                    android:id="@+id/chipFmUp"
-                    style="@style/Widget.Material3.Chip.Assist"
+                <com.google.android.material.button.MaterialButton
+                    android:id="@+id/btnFmUp"
+                    style="@style/Widget.Material3Expressive.Button.TonalButton"
                     android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:text="↑ 上一级" />
+                    android:layout_height="38dp"
+                    android:insetTop="0dp"
+                    android:insetBottom="0dp"
+                    android:paddingStart="14dp"
+                    android:paddingEnd="14dp"
+                    android:text="上一级"
+                    app:icon="@drawable/ic_arrow_upward_24"
+                    app:iconSize="16dp" />
 
-                <com.google.android.material.chip.Chip
-                    android:id="@+id/chipFmUpload"
-                    style="@style/Widget.Material3.Chip.Assist"
+                <com.google.android.material.button.MaterialButton
+                    android:id="@+id/btnFmUpload"
+                    style="@style/Widget.Material3Expressive.Button"
                     android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:text="上传文件"
-                    app:chipIcon="@drawable/ic_upload_24" />
+                    android:layout_height="38dp"
+                    android:insetTop="0dp"
+                    android:insetBottom="0dp"
+                    android:paddingStart="14dp"
+                    android:paddingEnd="14dp"
+                    android:text="上传"
+                    app:icon="@drawable/ic_upload_24"
+                    app:iconSize="16dp" />
 
-                <com.google.android.material.chip.Chip
-                    android:id="@+id/chipFmCreate"
-                    style="@style/Widget.Material3.Chip.Assist"
+                <com.google.android.material.button.MaterialButton
+                    android:id="@+id/btnFmCreate"
+                    style="@style/Widget.Material3Expressive.Button.TonalButton"
                     android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:text="+ 新建" />
+                    android:layout_height="38dp"
+                    android:insetTop="0dp"
+                    android:insetBottom="0dp"
+                    android:paddingStart="14dp"
+                    android:paddingEnd="14dp"
+                    android:text="新建"
+                    app:icon="@drawable/ic_add_24"
+                    app:iconSize="16dp" />
 
-                <com.google.android.material.chip.Chip
-                    android:id="@+id/chipFmRefresh"
-                    style="@style/Widget.Material3.Chip.Assist"
+                <com.google.android.material.button.MaterialButton
+                    android:id="@+id/btnFmRefresh"
+                    style="@style/Widget.Material3Expressive.Button.TonalButton"
                     android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:text="刷新" />
-
-                <com.google.android.material.chip.Chip
-                    android:id="@+id/chipFmApp"
-                    style="@style/Widget.Material3.Chip.Suggestion"
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:text="app" />
-
-                <com.google.android.material.chip.Chip
-                    android:id="@+id/chipFmPlugins"
-                    style="@style/Widget.Material3.Chip.Suggestion"
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:text="plugins" />
-
-                <com.google.android.material.chip.Chip
-                    android:id="@+id/chipFmAdapters"
-                    style="@style/Widget.Material3.Chip.Suggestion"
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:text="adapters" />
-
-                <com.google.android.material.chip.Chip
-                    android:id="@+id/chipFmLogs"
-                    style="@style/Widget.Material3.Chip.Suggestion"
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:text="logs" />
-
-                <com.google.android.material.chip.Chip
-                    android:id="@+id/chipFmV1"
-                    style="@style/Widget.Material3.Chip.Suggestion"
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:text="v1根目录" />
-            </com.google.android.material.chip.ChipGroup>
+                    android:layout_height="38dp"
+                    android:insetTop="0dp"
+                    android:insetBottom="0dp"
+                    android:paddingStart="14dp"
+                    android:paddingEnd="14dp"
+                    android:text="刷新"
+                    app:icon="@drawable/ic_refresh_24"
+                    app:iconSize="16dp" />
+            </com.google.android.material.button.MaterialButtonGroup>
         </HorizontalScrollView>
 
-        <com.google.android.material.divider.MaterialDivider
+        <!-- Quick-Jump Directory Connected Group -->
+        <HorizontalScrollView
             android:layout_width="match_parent"
-            android:layout_height="wrap_content" />
+            android:layout_height="wrap_content"
+            android:clipToPadding="false"
+            android:paddingStart="16dp"
+            android:paddingEnd="16dp"
+            android:paddingBottom="10dp"
+            android:scrollbars="none">
+
+            <com.google.android.material.button.MaterialButtonGroup
+                style="@style/Widget.Material3.MaterialButtonGroup.Connected"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content">
+
+                <com.google.android.material.button.MaterialButton
+                    android:id="@+id/btnFmApp"
+                    style="@style/Widget.Material3Expressive.Button.TonalButton"
+                    android:layout_width="wrap_content"
+                    android:layout_height="34dp"
+                    android:insetTop="0dp"
+                    android:insetBottom="0dp"
+                    android:minWidth="0dp"
+                    android:paddingStart="12dp"
+                    android:paddingEnd="12dp"
+                    android:text="app"
+                    android:textSize="12sp" />
+
+                <com.google.android.material.button.MaterialButton
+                    android:id="@+id/btnFmPlugins"
+                    style="@style/Widget.Material3Expressive.Button.TonalButton"
+                    android:layout_width="wrap_content"
+                    android:layout_height="34dp"
+                    android:insetTop="0dp"
+                    android:insetBottom="0dp"
+                    android:minWidth="0dp"
+                    android:paddingStart="12dp"
+                    android:paddingEnd="12dp"
+                    android:text="plugins"
+                    android:textSize="12sp" />
+
+                <com.google.android.material.button.MaterialButton
+                    android:id="@+id/btnFmAdapters"
+                    style="@style/Widget.Material3Expressive.Button.TonalButton"
+                    android:layout_width="wrap_content"
+                    android:layout_height="34dp"
+                    android:insetTop="0dp"
+                    android:insetBottom="0dp"
+                    android:minWidth="0dp"
+                    android:paddingStart="12dp"
+                    android:paddingEnd="12dp"
+                    android:text="adapters"
+                    android:textSize="12sp" />
+
+                <com.google.android.material.button.MaterialButton
+                    android:id="@+id/btnFmLogs"
+                    style="@style/Widget.Material3Expressive.Button.TonalButton"
+                    android:layout_width="wrap_content"
+                    android:layout_height="34dp"
+                    android:insetTop="0dp"
+                    android:insetBottom="0dp"
+                    android:minWidth="0dp"
+                    android:paddingStart="12dp"
+                    android:paddingEnd="12dp"
+                    android:text="logs"
+                    android:textSize="12sp" />
+
+                <com.google.android.material.button.MaterialButton
+                    android:id="@+id/btnFmV1"
+                    style="@style/Widget.Material3Expressive.Button.TonalButton"
+                    android:layout_width="wrap_content"
+                    android:layout_height="34dp"
+                    android:insetTop="0dp"
+                    android:insetBottom="0dp"
+                    android:minWidth="0dp"
+                    android:paddingStart="12dp"
+                    android:paddingEnd="12dp"
+                    android:text="v1"
+                    android:textSize="12sp" />
+            </com.google.android.material.button.MaterialButtonGroup>
+        </HorizontalScrollView>
 
         <ScrollView
             android:id="@+id/fmListScroll"
@@ -119,7 +187,10 @@
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:orientation="vertical"
-                android:padding="14dp" />
+                android:paddingStart="16dp"
+                android:paddingTop="4dp"
+                android:paddingEnd="16dp"
+                android:paddingBottom="24dp" />
         </ScrollView>
     </LinearLayout>
 
@@ -136,22 +207,22 @@
             android:layout_height="wrap_content"
             android:gravity="center_vertical"
             android:orientation="horizontal"
-            android:paddingStart="6dp"
-            android:paddingTop="8dp"
-            android:paddingEnd="12dp"
-            android:paddingBottom="8dp">
+            android:paddingStart="8dp"
+            android:paddingTop="10dp"
+            android:paddingEnd="14dp"
+            android:paddingBottom="10dp">
 
             <com.google.android.material.button.MaterialButton
                 android:id="@+id/btnEditorClose"
-                style="@style/Widget.Material3.Button.IconButton"
-                android:layout_width="40dp"
-                android:layout_height="40dp"
+                style="@style/Widget.Material3Expressive.Button.IconButton.Standard"
+                android:layout_width="42dp"
+                android:layout_height="42dp"
                 app:icon="@drawable/ic_arrow_back_24" />
 
             <LinearLayout
                 android:layout_width="0dp"
                 android:layout_height="wrap_content"
-                android:layout_marginStart="4dp"
+                android:layout_marginStart="6dp"
                 android:layout_marginEnd="8dp"
                 android:layout_weight="1"
                 android:orientation="vertical">
@@ -162,7 +233,7 @@
                     android:layout_height="wrap_content"
                     android:ellipsize="middle"
                     android:singleLine="true"
-                    android:textAppearance="?attr/textAppearanceTitleMedium"
+                    android:textAppearance="?attr/textAppearanceTitleMediumEmphasized"
                     android:textColor="?attr/colorOnSurface" />
 
                 <TextView
@@ -177,34 +248,39 @@
 
             <com.google.android.material.button.MaterialButton
                 android:id="@+id/btnEditorCopy"
-                style="@style/Widget.Material3.Button.TextButton"
+                style="@style/Widget.Material3Expressive.Button.TonalButton"
                 android:layout_width="wrap_content"
-                android:layout_height="36dp"
+                android:layout_height="38dp"
                 android:insetTop="0dp"
                 android:insetBottom="0dp"
+                android:minWidth="0dp"
+                android:paddingStart="14dp"
+                android:paddingEnd="14dp"
                 android:text="复制" />
 
             <com.google.android.material.button.MaterialButton
                 android:id="@+id/btnEditorSave"
+                style="@style/Widget.Material3Expressive.Button"
                 android:layout_width="wrap_content"
-                android:layout_height="36dp"
-                android:layout_marginStart="4dp"
+                android:layout_height="38dp"
+                android:layout_marginStart="6dp"
                 android:insetTop="0dp"
                 android:insetBottom="0dp"
+                android:minWidth="0dp"
+                android:paddingStart="16dp"
+                android:paddingEnd="16dp"
                 android:text="保存" />
         </LinearLayout>
-
-        <com.google.android.material.divider.MaterialDivider
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content" />
 
         <com.google.android.material.card.MaterialCardView
             android:layout_width="match_parent"
             android:layout_height="0dp"
-            android:layout_margin="12dp"
+            android:layout_marginStart="14dp"
+            android:layout_marginEnd="14dp"
+            android:layout_marginBottom="12dp"
             android:layout_weight="1"
             app:cardBackgroundColor="@color/terminal_bg"
-            app:cardCornerRadius="18dp"
+            app:cardCornerRadius="26dp"
             app:cardElevation="0dp"
             app:strokeWidth="0dp">
 
@@ -222,8 +298,8 @@
                     android:gravity="top|start"
                     android:hint="空文件"
                     android:inputType="textMultiLine|textNoSuggestions"
-                    android:lineSpacingMultiplier="1.35"
-                    android:padding="16dp"
+                    android:lineSpacingMultiplier="1.38"
+                    android:padding="18dp"
                     android:textColor="@color/terminal_fg"
                     android:textColorHint="#64748B"
                     android:textSize="12.5sp" />

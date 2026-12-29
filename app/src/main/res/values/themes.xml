@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <style name="Theme.ShiroBot" parent="Theme.Material3.DayNight.NoActionBar">
+    <style name="Theme.ShiroBot" parent="Theme.Material3Expressive.DynamicColors.DayNight.NoActionBar">
         <item name="colorPrimary">@color/md_theme_primary</item>
         <item name="colorOnPrimary">@color/md_theme_onPrimary</item>
         <item name="colorPrimaryContainer">@color/md_theme_primaryContainer</item>
@@ -19,18 +19,41 @@
         <item name="colorOnErrorContainer">@color/md_theme_onErrorContainer</item>
     </style>
 
-    <style name="Widget.ShiroBot.BottomNav" parent="Widget.Material3.BottomNavigationView">
-        <item name="android:minHeight">64dp</item>
-        <item name="itemPaddingTop">8dp</item>
-        <item name="itemPaddingBottom">8dp</item>
-        <item name="labelVisibilityMode">labeled</item>
+    <!-- M3 Expressive Segmented List Card base (zero stroke, clean tonal fill, 2dp vertical separation) -->
+    <style name="Widget.ShiroBot.SegmentedCard" parent="Widget.Material3.CardView.Filled">
+        <item name="cardElevation">0dp</item>
+        <item name="strokeWidth">0dp</item>
+        <item name="cardBackgroundColor">?attr/colorSurfaceContainerHigh</item>
+        <item name="cardPreventCornerOverlap">false</item>
     </style>
 
-    <style name="Widget.ShiroBot.SettingsCard" parent="Widget.Material3.CardView.Filled">
-        <item name="cardCornerRadius">20dp</item>
-        <item name="cardElevation">0dp</item>
-        <item name="cardBackgroundColor">?attr/colorSurfaceContainerLow</item>
-        <item name="strokeWidth">1dp</item>
-        <item name="strokeColor">?attr/colorOutlineVariant</item>
+    <style name="Widget.ShiroBot.SegmentedCard.First" parent="Widget.ShiroBot.SegmentedCard">
+        <item name="shapeAppearanceOverlay">@style/ShapeAppearance.Material3.ListItem.First</item>
+    </style>
+
+    <style name="Widget.ShiroBot.SegmentedCard.Middle" parent="Widget.ShiroBot.SegmentedCard">
+        <item name="shapeAppearanceOverlay">@style/ShapeAppearance.Material3.ListItem.Middle</item>
+    </style>
+
+    <style name="Widget.ShiroBot.SegmentedCard.Last" parent="Widget.ShiroBot.SegmentedCard">
+        <item name="shapeAppearanceOverlay">@style/ShapeAppearance.Material3.ListItem.Last</item>
+    </style>
+
+    <style name="Widget.ShiroBot.SegmentedCard.Single" parent="Widget.ShiroBot.SegmentedCard">
+        <item name="shapeAppearanceOverlay">@style/ShapeAppearance.Material3.ListItem.Single</item>
+    </style>
+
+    <!-- M3 Expressive Switch with checkmark thumb icon -->
+    <style name="Widget.ShiroBot.Switch" parent="Widget.Material3.CompoundButton.MaterialSwitch">
+        <item name="thumbIcon">@drawable/ic_switch_thumb</item>
+    </style>
+
+    <!-- Expressive Section Label -->
+    <style name="Widget.ShiroBot.SectionHeader" parent="">
+        <item name="android:textAppearance">?attr/textAppearanceLabelLargeEmphasized</item>
+        <item name="android:textColor">?attr/colorPrimary</item>
+        <item name="android:paddingStart">8dp</item>
+        <item name="android:paddingTop">20dp</item>
+        <item name="android:paddingBottom">10dp</item>
     </style>
 </resources>

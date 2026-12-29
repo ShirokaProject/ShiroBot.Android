@@ -7,33 +7,45 @@
     android:background="?attr/colorSurface"
     android:orientation="vertical">
 
+    <!-- Expressive Top Bar -->
     <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:gravity="center_vertical"
         android:orientation="horizontal"
-        android:paddingStart="18dp"
-        android:paddingTop="12dp"
-        android:paddingEnd="14dp"
-        android:paddingBottom="6dp">
+        android:paddingStart="20dp"
+        android:paddingTop="14dp"
+        android:paddingEnd="16dp"
+        android:paddingBottom="10dp">
 
         <TextView
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:text="运行日志"
-            android:textAppearance="?attr/textAppearanceTitleLarge"
-            android:textColor="?attr/colorOnSurface"
-            android:textStyle="bold" />
+            android:textAppearance="?attr/textAppearanceHeadlineSmallEmphasized"
+            android:textColor="?attr/colorOnSurface" />
 
-        <com.google.android.material.chip.Chip
-            android:id="@+id/logCountChip"
-            style="@style/Widget.Material3.Chip.Assist"
+        <com.google.android.material.card.MaterialCardView
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:layout_marginStart="10dp"
-            android:clickable="false"
-            android:text="0 条"
-            app:chipMinHeight="28dp" />
+            app:cardBackgroundColor="?attr/colorSecondaryContainer"
+            app:cardCornerRadius="100dp"
+            app:cardElevation="0dp"
+            app:strokeWidth="0dp">
+
+            <TextView
+                android:id="@+id/logCountBadge"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:paddingStart="11dp"
+                android:paddingTop="4dp"
+                android:paddingEnd="11dp"
+                android:paddingBottom="4dp"
+                android:text="0 条"
+                android:textAppearance="?attr/textAppearanceLabelMediumEmphasized"
+                android:textColor="?attr/colorOnSecondaryContainer" />
+        </com.google.android.material.card.MaterialCardView>
 
         <View
             android:layout_width="0dp"
@@ -42,82 +54,113 @@
 
         <com.google.android.material.button.MaterialButton
             android:id="@+id/btnLogPower"
-            style="@style/Widget.Material3.Button.TonalButton"
+            style="@style/Widget.Material3Expressive.Button.TonalButton"
             android:layout_width="wrap_content"
-            android:layout_height="38dp"
+            android:layout_height="40dp"
             android:insetTop="0dp"
             android:insetBottom="0dp"
             android:minWidth="0dp"
-            android:paddingStart="14dp"
-            android:paddingEnd="14dp"
+            android:paddingStart="16dp"
+            android:paddingEnd="16dp"
             android:text="启动"
             app:icon="@drawable/ic_play_24"
-            app:iconSize="16dp" />
+            app:iconSize="18dp" />
     </LinearLayout>
 
+    <!-- Expressive Button Group Action Strip -->
     <HorizontalScrollView
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:clipToPadding="false"
-        android:paddingStart="14dp"
-        android:paddingEnd="14dp"
-        android:paddingBottom="8dp"
+        android:paddingStart="16dp"
+        android:paddingEnd="16dp"
+        android:paddingBottom="12dp"
         android:scrollbars="none">
 
-        <com.google.android.material.chip.ChipGroup
+        <com.google.android.material.button.MaterialButtonGroup
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            app:chipSpacingHorizontal="8dp"
-            app:singleLine="true">
+            style="@style/Widget.Material3.MaterialButtonGroup">
 
-            <com.google.android.material.chip.Chip
-                android:id="@+id/chipAutoScroll"
-                style="@style/Widget.Material3.Chip.Filter"
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/btnAutoScroll"
+                style="@style/Widget.Material3Expressive.Button.TonalButton"
                 android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
+                android:layout_height="40dp"
                 android:checkable="true"
                 android:checked="true"
-                android:text="自动滚底" />
+                android:insetTop="0dp"
+                android:insetBottom="0dp"
+                android:paddingStart="14dp"
+                android:paddingEnd="14dp"
+                android:text="自动滚底"
+                app:icon="@drawable/ic_check_16"
+                app:iconSize="16dp" />
 
-            <com.google.android.material.chip.Chip
-                android:id="@+id/chipToBottom"
-                style="@style/Widget.Material3.Chip.Assist"
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/btnToBottom"
+                style="@style/Widget.Material3Expressive.Button.TonalButton"
                 android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:text="滚到底部" />
+                android:layout_height="40dp"
+                android:insetTop="0dp"
+                android:insetBottom="0dp"
+                android:paddingStart="14dp"
+                android:paddingEnd="14dp"
+                android:text="置底"
+                app:icon="@drawable/ic_arrow_downward_24"
+                app:iconSize="16dp" />
 
-            <com.google.android.material.chip.Chip
-                android:id="@+id/chipCopyLogs"
-                style="@style/Widget.Material3.Chip.Assist"
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/btnCopyLogs"
+                style="@style/Widget.Material3Expressive.Button.TonalButton"
                 android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:text="复制" />
+                android:layout_height="40dp"
+                android:insetTop="0dp"
+                android:insetBottom="0dp"
+                android:paddingStart="14dp"
+                android:paddingEnd="14dp"
+                android:text="复制"
+                app:icon="@drawable/ic_copy_24"
+                app:iconSize="16dp" />
 
-            <com.google.android.material.chip.Chip
-                android:id="@+id/chipClearLogs"
-                style="@style/Widget.Material3.Chip.Assist"
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/btnClearLogs"
+                style="@style/Widget.Material3Expressive.Button.TonalButton"
                 android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:text="清空" />
+                android:layout_height="40dp"
+                android:insetTop="0dp"
+                android:insetBottom="0dp"
+                android:paddingStart="14dp"
+                android:paddingEnd="14dp"
+                android:text="清空"
+                app:icon="@drawable/ic_delete_24"
+                app:iconSize="16dp" />
 
-            <com.google.android.material.chip.Chip
-                android:id="@+id/chipCheckMarket"
-                style="@style/Widget.Material3.Chip.Assist"
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/btnCheckMarket"
+                style="@style/Widget.Material3Expressive.Button.TonalButton"
                 android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:text="检测市场" />
-        </com.google.android.material.chip.ChipGroup>
+                android:layout_height="40dp"
+                android:insetTop="0dp"
+                android:insetBottom="0dp"
+                android:paddingStart="14dp"
+                android:paddingEnd="14dp"
+                android:text="检测市场"
+                app:icon="@drawable/ic_refresh_24"
+                app:iconSize="16dp" />
+        </com.google.android.material.button.MaterialButtonGroup>
     </HorizontalScrollView>
 
+    <!-- Terminal Surface -->
     <com.google.android.material.card.MaterialCardView
         android:layout_width="match_parent"
         android:layout_height="0dp"
-        android:layout_marginStart="12dp"
-        android:layout_marginEnd="12dp"
+        android:layout_marginStart="14dp"
+        android:layout_marginEnd="14dp"
         android:layout_marginBottom="12dp"
         android:layout_weight="1"
         app:cardBackgroundColor="@color/terminal_bg"
-        app:cardCornerRadius="20dp"
+        app:cardCornerRadius="26dp"
         app:cardElevation="0dp"
         app:strokeWidth="0dp">
 
@@ -135,12 +178,12 @@
                 android:focusable="false"
                 android:focusableInTouchMode="false"
                 android:fontFamily="monospace"
-                android:lineSpacingMultiplier="1.35"
+                android:lineSpacingMultiplier="1.38"
                 android:longClickable="true"
-                android:paddingStart="16dp"
-                android:paddingTop="14dp"
-                android:paddingEnd="16dp"
-                android:paddingBottom="24dp"
+                android:paddingStart="18dp"
+                android:paddingTop="16dp"
+                android:paddingEnd="18dp"
+                android:paddingBottom="26dp"
                 android:text="暂无运行记录"
                 android:textColor="@color/terminal_fg"
                 android:textSize="12sp" />
