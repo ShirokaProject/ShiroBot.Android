@@ -33,7 +33,8 @@ class Bot : Service() {
         const val ACTION_STOP = "org.shiroka.bot.STOP"
         const val ACTION_RESTART = "org.shiroka.bot.RESTART"
         const val ACTION_SYNC_KEEPALIVE = "org.shiroka.bot.SYNC_KEEPALIVE"
-        const val READY_MARKER = "ready-5"
+        const val READY_MARKER = "ready-6"
+        private const val SUPERVISED_RESTART_EXIT_CODE = 75
 
         private const val CHANNEL_ID = "bot"
         private const val NOTIFY_ID = 1
@@ -292,8 +293,48 @@ class Bot : Service() {
         return "Android"
     }
 
+    private fun migrateLegacyLayout(base: File, dataDir: File, legacyAppBackup: File) {
+        dataDir.mkdirs()
+        val legacyApp = File(base, "app")
+        if (!legacyApp.isDirectory) return
+
+        val userEntries = setOf("config.toml", "plugins", "adapters", "logs", "cache")
+        legacyApp.listFiles()?.forEach { child ->
+            if (child.name in userEntries) {
+                val dest = File(dataDir, child.name)
+                if (!dest.exists()) {
+                    if (!child.renameTo(dest)) {
+                        child.copyRecursively(dest, overwrite = false)
+                        child.deleteRecursively()
+                    }
+                }
+            }
+        }
+
+        // Keep legacy multi-file DLLs only under runtime/app fallback if no single-file host exists yet
+        val singleHost = File(base, "runtime/shirobot/ShiroBot")
+        if (!singleHost.isFile) {
+            legacyAppBackup.mkdirs()
+            legacyApp.listFiles()?.forEach { child ->
+                if (child.name !in userEntries) {
+                    val dest = File(legacyAppBackup, child.name)
+                    if (!dest.exists()) child.renameTo(dest)
+                }
+            }
+        }
+        // Remove leftover host DLLs from legacy /v1/app once migrated
+        legacyApp.listFiles()?.forEach { child ->
+            if (child.name !in userEntries) child.deleteRecursively()
+        }
+        if (legacyApp.listFiles()?.isEmpty() == true) legacyApp.delete()
+    }
+
     private fun runBot(startId: Int) {
         val base = File(filesDir, "v1")
+        val dataDir = File(base, "data")
+        val hostDir = File(base, "runtime/shirobot")
+        val legacyAppBackup = File(base, "runtime/app")
+        val bundleCacheDir = File(base, "runtime/bundle-cache")
         var dns: AndroidDns? = null
         var unexpectedExit = false
         val bootTimestamp = System.currentTimeMillis()
@@ -327,6 +368,10 @@ class Bot : Service() {
                 log("运行时解压完成")
             }
 
+            migrateLegacyLayout(base, dataDir, legacyAppBackup)
+            hostDir.mkdirs()
+            bundleCacheDir.mkdirs()
+
             val fonts = File(base, "fonts.conf")
             FileWriter(fonts).use { w ->
                 w.write("<fontconfig><dir>/system/fonts</dir><cachedir>$cacheDir</cachedir></fontconfig>")
@@ -338,6 +383,13 @@ class Bot : Service() {
                 ?: throw IOException("libhostfxr directory not found")
             val fxr = "${fxrDir.path}/libhostfxr.so"
 
+            val singleHost = File(hostDir, "ShiroBot")
+            val launchTarget = when {
+                singleHost.isFile -> singleHost.path
+                File(legacyAppBackup, "ShiroBot.dll").isFile -> File(legacyAppBackup, "ShiroBot.dll").path
+                else -> throw IOException("ShiroBot host binary not found")
+            }
+
             val pb = ProcessBuilder(
                 "$lib/libmusl.so",
                 "--library-path",
@@ -345,14 +397,25 @@ class Bot : Service() {
                 "$lib/libstart.so",
                 fxr,
                 root,
-                "$base/app/ShiroBot.dll"
+                launchTarget
             ).apply {
-                directory(base)
+                directory(dataDir)
                 redirectErrorStream(true)
             }
 
             val env = pb.environment()
             env["DOTNET_ROOT"] = root
+            env["DOTNET_BUNDLE_EXTRACT_BASE_DIR"] = bundleCacheDir.path
+            env["SHIROBOT_HOME"] = dataDir.path
+            env["SHIROBOT_HOST_UPDATE_DIR"] = hostDir.path
+            env["SHIROBOT_HOST_LAUNCHER"] = listOf(
+                "$lib/libmusl.so",
+                "--library-path",
+                base.toString(),
+                "$lib/libstart.so",
+                fxr,
+                root
+            ).joinToString("\n")
             env["FONTCONFIG_FILE"] = fonts.path
             env["FONTCONFIG_PATH"] = base.path
             val release = Build.VERSION.RELEASE
@@ -423,9 +486,15 @@ class Bot : Service() {
 
             val code = proc.waitFor()
             log("进程退出 · $code")
-            val cleanStop = stopping && (code == 0 || code == 143)
+            if (code == SUPERVISED_RESTART_EXIT_CODE && !stopping) {
+                restartRequested = true
+                log("宿主请求重启，正在重新拉起服务…")
+            }
+            val cleanStop = (stopping && (code == 0 || code == 143)) || (code == SUPERVISED_RESTART_EXIT_CODE)
             unexpectedExit = !stopping && !restartRequested
-            state = if (cleanStop) "已停止" else "退出 $code · $state"
+            state = if (code == SUPERVISED_RESTART_EXIT_CODE) "正在重启…"
+            else if (cleanStop) "已停止"
+            else "退出 $code · $state"
         } catch (ex: Exception) {
             unexpectedExit = !stopping && !restartRequested
             state = "启动异常"

@@ -41,7 +41,7 @@ internal class FileManagerController(
     private val onRequestUpload: () -> Unit,
     private val onRequestExport: (fileName: String, mimeType: String) -> Unit
 ) {
-    private val sandboxRoot = File(File(activity.filesDir, "v1"), "app")
+    private val sandboxRoot = File(File(activity.filesDir, "v1"), "data")
     private val appRoot = sandboxRoot
     private var currentDir: File = appRoot
     private var pendingExportFile: File? = null
@@ -136,7 +136,7 @@ internal class FileManagerController(
     fun reload() {
         val rootPath = sandboxRoot.canonicalPath
         val curPath = currentDir.canonicalPath
-        val rel = if (curPath == rootPath) "/app" else "/app" + curPath.removePrefix(rootPath)
+        val rel = if (curPath == rootPath) "/data" else "/data" + curPath.removePrefix(rootPath)
 
         val entries = currentDir.listFiles()?.sortedWith(
             compareBy<File> { !it.isDirectory }.thenBy { it.name.lowercase(Locale.getDefault()) }

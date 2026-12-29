@@ -60,12 +60,21 @@ fi
 if [ "${SKIP_RUNTIME_ZIP:-0}" != "1" ] || [ ! -f "$assets_dir/runtime.zip" ]; then
   stage=$(mktemp -d)
   trap 'rm -rf "$stage"' EXIT
-  mkdir -p "$stage/payload/app"
+  mkdir -p "$stage/payload/data"
   cp -R "$runtime/usr/share/dotnet" "$stage/payload/runtime"
+  mkdir -p "$stage/payload/runtime/shirobot"
   cp "$runtime"/usr/lib/lib{crypto.so.3,ssl.so.3,gcc_s.so.1,stdc++.so.6,z.so.1} "$stage/payload/"
-  cp "$bot"/*.dll "$bot"/ShiroBot.{deps,runtimeconfig}.json "$stage/payload/app/"
+  if [ -f "$bot/ShiroBot" ]; then
+    cp "$bot/ShiroBot" "$stage/payload/runtime/shirobot/ShiroBot"
+  else
+    mkdir -p "$stage/payload/runtime/app"
+    cp "$bot"/*.dll "$bot"/ShiroBot.{deps,runtimeconfig}.json "$stage/payload/runtime/app/"
+  fi
   cp "${FONTS:-$sdk/fonts}"/lib{fontconfig.so.1,freetype.so.6,expat.so.1,brotlicommon.so.1,brotlidec.so.1,bz2.so.1,png16.so.16} "$stage/payload/"
-  cp "${NATIVE:-$bot/runtimes/linux-musl-arm64/native}"/lib{SkiaSharp,HarfBuzzSharp}.so "$stage/payload/"
+  native_dir=${NATIVE:-$bot/runtimes/linux-musl-arm64/native}
+  if [ -d "$native_dir" ]; then
+    cp "$native_dir"/lib{SkiaSharp,HarfBuzzSharp}.so "$stage/payload/" 2>/dev/null || true
+  fi
   rm -f "$assets_dir/runtime.zip"
   (cd "$stage/payload" && zip -q0r "$assets_dir/runtime.zip" .)
 fi
