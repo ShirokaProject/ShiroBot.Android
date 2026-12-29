@@ -44,9 +44,9 @@ assets_dir=$root/app/src/main/assets
 mkdir -p "$jni_dir" "$assets_dir"
 cp "${MUSL:-$sdk/musl.so}" "$jni_dir/libmusl.so"
 if command -v zig >/dev/null 2>&1; then
-  ZIG_GLOBAL_CACHE_DIR=${ZIG_GLOBAL_CACHE_DIR:-$sdk/cache} zig cc \
-    -target aarch64-linux-musl -dynamic -Wl,--export-dynamic -fPIE -pie \
-    "$root/native/launcher.c" -o "$jni_dir/libstart.so"
+  ZIG_GLOBAL_CACHE_DIR=${ZIG_GLOBAL_CACHE_DIR:-$sdk/cache} zig build-exe \
+    -target aarch64-linux-musl -lc -dynamic -fPIE -rdynamic -fstrip -O ReleaseSafe \
+    "$root/native/launcher.zig" -femit-bin="$jni_dir/libstart.so"
 elif [ -n "${LIBSTART:-}" ] && [ -f "$LIBSTART" ]; then
   cp "$LIBSTART" "$jni_dir/libstart.so"
 elif [ -f "$root/ShiroBot.apk" ]; then

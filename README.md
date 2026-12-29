@@ -5,8 +5,8 @@ ARM64 Android host for ShiroBot (`org.shiroka.bot`), built with Kotlin + Materia
 ## Structure
 
 ```text
-├── app/         # Android Kotlin + Material 3 module (Gradle)
-├── native/      # Native musl launcher & Android DNS bridge (C)
+├── app/         # Android Kotlin + Material 3 module (Gradle, src/main/kotlin)
+├── native/      # Native musl launcher & Android DNS bridge (Zig 0.17)
 ├── patches/     # Dashboard mobile patches
 └── scripts/     # Cross-platform build & runtime packaging scripts
 ```
@@ -15,7 +15,7 @@ ARM64 Android host for ShiroBot (`org.shiroka.bot`), built with Kotlin + Materia
 
 - JDK 17 or 21
 - Android SDK 35 (`platforms/android-35`, `build-tools/35.0.0`, via `ANDROID_HOME` or `SDK`)
-- Zig (for cross-compiling `native/launcher.c` to `aarch64-linux-musl`)
+- Zig 0.17+ (for cross-compiling `native/*.zig` to `aarch64-linux-musl`)
 - Docker (only needed when rebuilding the musl/.NET runtime via `scripts/runtime.sh`)
 
 Works on Linux, macOS, and Windows (WSL / Git Bash for shell scripts, or `./gradlew` directly).
